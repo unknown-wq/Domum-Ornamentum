@@ -162,13 +162,13 @@ cd /home/user/Domum-Ornamentum/26.2 && JAVA_HOME=/usr/lib/jvm/java-25-openjdk-am
 
 ## Checklist
 
-- [ ] **Шаг 0 (оркестратор)** — окружение, `/opt/mc-src`, скелет `26.2/`, срезы, механический проход, эти документы
-- [ ] **A** — `26.2/` собирается как Fabric-проект; регистрация и оба entrypoint компилятся; `fabric.mod.json` валиден
+- [x] **Шаг 0 (оркестратор)** — окружение, `/opt/mc-src` (7055 файлов), скелет `26.2/`, срезы, механический проход, эти документы
+- [x] **A** — `26.2/` собирается как Fabric-проект; регистрация и оба entrypoint компилятся; `fabric.mod.json` валиден
 - [x] **B** — блоки/предметы/блок-сущности/контейнер/рецепты/сеть компилятся (0 ошибок в зоне B при офлайн-`javac`); `net.neoforged.*` и обращений к API NeoForge в зоне B ноль. Точка входа сети — `network/ModNetworking.register()` / `.registerClient()` (контракт C3)
 - [x] **C** — клиент компилится (0 ошибок в `client/**` при офлайн-`javac`, кроме известного ложного `MenuScreens.register has private access`); вердикт по модельному конвейеру вынесен: **вариант 1 лестницы D6** — Fabric `ModelLoadingPlugin` (`modifyBlockModelAfterBake`) + собственный `BlockStateModel`-враппер поверх FRAPI `emitQuads`. Подробности — `../porting-26.2/FINDINGS-C.md`
-- [ ] **D** — датаген переписан на Fabric; `runDatagen` проходит; выход продиффен против оракула
-- [ ] **Интеграция** — `compileJava` зелёный
-- [ ] **Приёмка** — `build` зелёный, `runServer` доходит до `Done (N.NNNs)!`, ноль строк `/ERROR]`
+- [x] **D** — все 87 генераторов переписаны на Fabric, ноль отключений; `runDatagen` проходит; выход продиффен против оракула: **746 из 746 файлов оракула воспроизведены, ни одного пропавшего**
+- [x] **Интеграция** — `compileJava` зелёный на всём дереве (26 с, 20 warning'ов о deprecated, ноль ошибок)
+- [x] **Приёмка** — `build` зелёный, `runServer` на чистом мире доходит до `Done (5.604s)!`, **ноль строк `/ERROR]`**
 
 ## Contract deviations
 
@@ -205,11 +205,28 @@ _(Заполняется по мере прогона. Что осталось �
 |---|---|
 | Конфигурация Gradle + резолв зависимостей | ✅ проходит (Loom 1.17.13, MC 26.2, loader 0.19.3, fabric-api 0.154.2+26.2, `sponge-mixin` и `mixinextras-fabric` подтягиваются транзитивно). Только **онлайн**: `--offline` падает, этих двух артефактов нет в кэше |
 | `compileJava` — файлы агента A | ✅ ноль ошибок во всех 16 файлах, кроме одной внешней зависимости: `DomumOrnamentumClient` ждёт `client/ClientRegistrations.register()` от агента C |
-| `compileJava` (весь проект) | ❌ 2448 ошибок в зонах B/C/D — порт в процессе |
-| `build` | не запускалась |
-| `runDatagen` | не запускалась |
-| `runServer` | не запускалась |
+| `compileJava` (весь проект) | ✅ **зелёный.** 26 с, ноль ошибок, 20 warning'ов о deprecated (внутримодовые `BlockItemWithClientBePlacement` и т.п.). Промежуточный замер «2448 ошибок» относился к моменту, когда B/C/D ещё работали |
+| `compileJava` — файлы агента D (`datagen/**`, 98 файлов) | ✅ ноль ошибок. Проверено `javac`-прогоном по всему `src/main/java` (без миксинов) против **проектного** AW-джарника `26.2/.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-043a8b3edf/26.2/…jar`. Важно: против `~/.gradle/caches/fabric-loom/…-deobf-….jar` та же проверка даёт ложные «has private access» на `BlockModelGenerators.modelOutput/blockStateOutput/itemModelOutput` — их открывает classtweaker fabric-api |
+| `build` | ✅ **зелёный.** Миксин `BlockBehaviourPropertiesMixin` применяется, jar собирается: `build/libs/domum_ornamentum-26.2-1.0.0.jar`, 1.1 МБ, 289 классов + 1051 JSON + 57 PNG |
+| `runDatagen` | ❌ прогон оркестратора упал на валидации тегов (`Couldn't define tag domum_ornamentum:default as it is missing following references: #c:end_stones, #minecraft:logs, …`). **Починено агентом D:** ссылки на чужие теги идут через Fabric-овский `forceAddTag` (`datagen/utils/{Block,Item}TagAppender#addTag`, правило по неймспейсу). JSON на выходе не меняется — `ForcedTagEntry` остаётся `required: true` и сериализуется голой строкой `"#minecraft:logs"`. Требуется повторный прогон |
+| `runDatagen` (повторный прогон после фикса) | ✅ **зелёный.** 841 файл записан за 535 мс. Диff против оракула: **0 файлов пропало**, 533 совпали байт-в-байт, 213 разошлись ожидаемо (плоские ингредиенты в 56 рецептах, дефолты `bonus_rolls`/`random_sequence`/`count` опущены в 98 лут-таблицах, `0` → `0.0` в 46 моделях предметов, нормализация поворотов в 9 blockstate'ах), **+95 новых `assets/domum_ornamentum/items/*.json`** — закрывают дыру, которой не было и в апстримовском оракуле |
+| `runServer` | ✅ **зелёный.** Чистый мир, `Done (5.604s)! For help, type "help"`, **ноль строк `/ERROR]`**, мод в списке (`domum_ornamentum 1.0.0`), миксины на `JAVA_25`. Ошибки `Block id not set` нет — значит миксин отработал и все 57 блоков зарегистрировались |
 
 **Что эта приёмка принципиально не покрывает:** клиент. В контейнере нет дисплея — модели,
-рендереры, экраны и цветовые хендлеры никогда не исполнятся. Для `client/**` установлена
+рендереры, экраны и цветовые хендлеры никогда не исполнялись. Для `client/**` установлена
 **только чистая компиляция**, и выдавать это за проверенную работоспособность нельзя.
+Первая же вещь, которую надо проверить на живом клиенте, — перетекстурирование размещённых
+блоков (агент C прошёл по первой ступени D6, но подтверждения запуском у него не было).
+
+**Единственный `/ERROR]`, который встречался, — не мода:** `Failed to request yggdrasil public key`
+в прогоне с уже существующим миром. Это контейнер без доступа к серверам авторизации Mojang.
+На чистом мире не воспроизвёлся.
+
+**Разделение источников (выполнено оркестратором после зелёного датагена).** 746 файлов,
+которые датаген воспроизводит, удалены из `src/main/resources` — иначе `processResources`
+падает с `Entry … is a duplicate`, потому что `configureDataGeneration` монтирует
+`src/main/generated` вторым resource-root'ом. В `resources` осталось 267 рукописных файлов
+(198 `_spec`-моделей, 57 текстур, 3 blockstate'а, `fabric.mod.json`, конфиг миксинов).
+Сгенерированный пак закоммичен в `src/main/generated` — ровно та практика, что в референсе
+`/workspace/desolation`. Список удалённого — `DATAGEN-OWNED-FILES.txt`, восстановление
+`git checkout -- src/main/generated`.

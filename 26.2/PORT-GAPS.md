@@ -79,5 +79,41 @@
 
 | # | Что | Кому |
 |---|---|---|
-| 1 | `src/main/generated` (куда пишет `runDatagen` при `fabricApi.configureDataGeneration`) Loom монтирует как **ещё один resource-root главного sourceSet**. В проекте те же самые пути уже лежат в `src/main/resources` (контракт C8) → после первого `runDatagen` `processResources` увидит дубликаты каждого из ~750 файлов | Агент A / оркестратор: либо задать `duplicatesStrategy` в `processResources`, либо (чище) после успешного `runDatagen` удалить дублирующиеся файлы из `src/main/resources`, оставив там только 208 рукописных `_spec`-моделей и blockstate'ы `architectscutter`/`blockbarreldeco_*` |
+| 1 | **Подтвердилось на прогоне оркестратора:** `src/main/generated` (куда пишет `runDatagen` при `fabricApi.configureDataGeneration`) Loom монтирует как **ещё один resource-root главного sourceSet**. Те же пути уже лежат в `src/main/resources` (контракт C8) → `processResources` падает с `Entry assets/domum_ornamentum/blockstates/white_floating_carpet.json is a duplicate but no duplicate handling strategy has been set` | Оркестратор, **после** зелёного `runDatagen` и сверки выхода с оракулом: удалить из `src/main/resources` ровно 746 файлов, перечисленных в `26.2/DATAGEN-OWNED-FILES.txt` (пути относительно `src/main/resources`). Готовая команда — в разделе ниже. `duplicatesStrategy` — затычка: она оставит в джарнике непредсказуемо одну из двух копий |
 | 2 | Item-model-definition с выбором модели по типу (`trapdoor_type` / `door_type` / `post_type`) — строка 6 раздела «Отключённый контент». Датаген сейчас пишет `items/<name>.json` с простым `minecraft:model`, а выбор типа остаётся в мёртвом ключе `"overrides"` внутри `models/item/<name>_spec.json` | Агентам C и D совместно: формат `{"model":{"type":"minecraft:select",…}}` не покрыт замороженным контрактом C7, поэтому в одиночку его менять нельзя |
+
+## Разделение `src/main/resources` и `src/main/generated` (готовый рецепт)
+
+Список `26.2/DATAGEN-OWNED-FILES.txt` — это **точное пересечение** оракула
+`26.1/src/datagen/generated/domum_ornamentum/` с `26.2/src/main/resources/`: 746 файлов, все 746
+подтверждённо существуют. Оракул при этом строгое подмножество ресурсов (файлов, которые есть в
+оракуле и которых нет в ресурсах, — ноль), поэтому список полный и точный.
+
+```sh
+cd /home/user/Domum-Ornamentum/26.2
+# перепроверить, что список всё ещё сходится с оракулом:
+diff <(sort DATAGEN-OWNED-FILES.txt) \
+     <(comm -12 <(cd ../26.1/src/datagen/generated/domum_ornamentum && find . -type f | sort) \
+                <(cd src/main/resources && find . -type f | sort))
+# удалить:
+(cd src/main/resources && xargs -a ../../../DATAGEN-OWNED-FILES.txt rm -f)
+find src/main/resources -type d -empty -delete
+```
+
+Что **остаётся** в `src/main/resources` после этого — 267 файлов, и все они рукописные:
+
+| | сколько | что |
+|---|---|---|
+| `assets/…/models/**/*_spec.json` | 198 | родители кастомного модель-лоадера; датаген на них только ссылается |
+| `assets/…/models/block/{architectscutter,barrel_dec/*,timber_frame/dynamic_timberframe_item}.json` | 4 | не генерируются |
+| `assets/…/models/item/{architectscutter,blockbarreldeco_onside,blockbarreldeco_standing}.json` | 3 | не генерируются |
+| `assets/…/blockstates/{architectscutter,blockbarreldeco_onside,blockbarreldeco_standing}.json` | 3 | не генерируются |
+| `assets/…/textures/**`, `assets/minecraft/textures/**` | 57 | текстуры |
+| `fabric.mod.json`, `domum_ornamentum.mixins.json` | 2 | конфиги |
+
+**Цена решения — сознательная и обратимая:** контракт C8 («мод укомплектован контентом при красном
+датагене») после удаления перестаёт действовать, `src/main/generated` становится обязательным входом
+сборки. Ровно так это и устроено в референсном `/workspace/desolation` — там `src/main/generated`
+**закоммичен** в git и в `build.gradle:137-142` стоит явная проверка, что каталог на месте
+(«restore it with `git checkout -- src/main/generated`»). Рекомендую скопировать оттуда и проверку,
+и практику коммита сгенерированного пака.
