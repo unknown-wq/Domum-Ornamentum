@@ -4,61 +4,66 @@ import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.decorative.AllBrickStairBlock;
 import com.ldtteam.domumornamentum.block.decorative.ShingleBlock;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
-import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
-import com.ldtteam.domumornamentum.util.Constants;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
+import net.minecraft.client.data.models.blockstates.ConditionBuilder;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.StairsShape;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
 
-import static net.minecraft.world.level.block.StairBlock.*;
+import java.util.Objects;
 
-public class AllBrickStairBlockStateProvider extends BlockStateProvider
+import static net.minecraft.world.level.block.StairBlock.FACING;
+import static net.minecraft.world.level.block.StairBlock.HALF;
+import static net.minecraft.world.level.block.StairBlock.SHAPE;
+
+public class AllBrickStairBlockStateProvider implements IBlockStateSubProvider
 {
-
-    public AllBrickStairBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
-
     @Override
-    protected void registerStatesAndModels() {
-        ModBlocks.getInstance().getAllBrickStairBlocks().forEach(this::registerStatesAndModelsFor);
+    public void generate(final ModelCollector models) {
+        ModBlocks.getInstance().getAllBrickStairBlocks().forEach(block -> generateFor(models, block));
     }
 
-    private void registerStatesAndModelsFor(final AllBrickStairBlock allBrickStairBlock)
+    private void generateFor(final ModelCollector models, final AllBrickStairBlock allBrickStairBlock)
     {
-        final MultiPartBlockStateBuilder builder = getMultipartBuilder(allBrickStairBlock);
-        for (Direction facingValue : net.minecraft.world.level.block.StairBlock.FACING.getPossibleValues())
+        final String name = Objects.requireNonNull(allBrickStairBlock.getRegistryName()).getPath();
+        final MultiPartGenerator builder = models.multiPart(allBrickStairBlock);
+
+        for (final Direction facingValue : FACING.getPossibleValues())
         {
-            for (StairsShape shapeValue : ShingleBlock.SHAPE.getPossibleValues())
+            for (final StairsShape shapeValue : ShingleBlock.SHAPE.getPossibleValues())
             {
-                for (Half halfValue : net.minecraft.world.level.block.StairBlock.HALF.getPossibleValues())
+                for (final Half halfValue : HALF.getPossibleValues())
                 {
-                    builder.part()
-                      .modelFile(models().withExistingParent("block/allbrick/" + allBrickStairBlock.getRegistryName().getPath() + getTypeFromShape(shapeValue), modLoc("block/allbrick/" + allBrickStairBlock.getRegistryName().getPath() + getTypeFromShape(shapeValue) + "_spec"))
-                                   .customLoader(MateriallyTexturedModelBuilder::new)
-                                   .end())
-                      .rotationX(halfValue == Half.TOP ? 180 : 0)
-                      .rotationY(getYFromFacing(facingValue) + getYFromShape(shapeValue) + getYFromHalf(halfValue, shapeValue))
-                      .addModel()
-                      .condition(FACING, facingValue)
-                      .condition(SHAPE, shapeValue)
-                      .condition(HALF, halfValue)
-                      .end();
+                    final String suffix = getTypeFromShape(shapeValue);
+                    final Identifier model = models.materiallyTextured(
+                            "block/allbrick/" + name + suffix,
+                            ModelCollector.modLoc("block/allbrick/" + name + suffix + "_spec"));
+
+                    builder.with(
+                            new ConditionBuilder()
+                                    .term(FACING, facingValue)
+                                    .term(SHAPE, shapeValue)
+                                    .term(HALF, halfValue),
+                            ModelCollector.variant(model,
+                                    halfValue == Half.TOP ? 180 : 0,
+                                    getYFromFacing(facingValue) + getYFromShape(shapeValue) + getYFromHalf(halfValue, shapeValue)));
                 }
             }
         }
 
-        final ItemModelBuilder itemModelBuilder = itemModels().withExistingParent(allBrickStairBlock.getRegistryName().getPath(), modLoc("block/allbrick/" + allBrickStairBlock.getRegistryName().getPath()))
-                                                    .customLoader(MateriallyTexturedModelBuilder::new)
-                                                    .end();
-        ModelBuilderUtils.applyDefaultItemTransforms(itemModelBuilder);
+        models.blockState(builder);
+
+        models.itemModel(allBrickStairBlock, name,
+                MateriallyTexturedModelBuilder.withParent(ModelCollector.modLoc("block/allbrick/" + name))
+                        .customLoader()
+                        .defaultItemTransforms()
+                        .build());
     }
+
     @NotNull
     @Override
     public String getName()
@@ -98,7 +103,6 @@ public class AllBrickStairBlockStateProvider extends BlockStateProvider
                      case EAST -> 0;
                  };
     }
-
 
     /**
      * Get the model type from a StairsShape object

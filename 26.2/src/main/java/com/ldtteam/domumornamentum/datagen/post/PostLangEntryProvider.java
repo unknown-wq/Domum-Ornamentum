@@ -1,6 +1,6 @@
 package com.ldtteam.domumornamentum.datagen.post;
 
-import com.ldtteam.data.LanguageProvider;
+import com.ldtteam.domumornamentum.datagen.LanguageProvider;
 import com.ldtteam.domumornamentum.block.types.PostType;
 import com.ldtteam.domumornamentum.util.Constants;
 

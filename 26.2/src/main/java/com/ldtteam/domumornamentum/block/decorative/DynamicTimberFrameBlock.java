@@ -1,5 +1,9 @@
 package com.ldtteam.domumornamentum.block.decorative;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
 import com.ldtteam.domumornamentum.block.AbstractBlock;
@@ -29,7 +33,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -52,7 +56,7 @@ public class DynamicTimberFrameBlock extends AbstractBlock<DynamicTimberFrameBlo
         .add(new SimpleRetexturableComponent(Identifier.withDefaultNamespace("block/dark_oak_planks"), ModTags.TIMBERFRAMES_CENTER, Blocks.DARK_OAK_PLANKS))
         .build();
 
-    public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 
     /**
      * The hardness this block has.
@@ -178,11 +182,14 @@ public class DynamicTimberFrameBlock extends AbstractBlock<DynamicTimberFrameBlo
         super(Properties.of().mapColor(MapColor.WOOD).pushReaction(PushReaction.PUSH_ONLY).strength(BLOCK_HARDNESS, RESISTANCE).noOcclusion());
     }
 
-    @Override
-    public boolean shouldDisplayFluidOverlay(final BlockState state, final BlockAndTintGetter level, final BlockPos pos, final FluidState fluidState)
-    {
-        return true;
-    }
+    // TODO(port-26.2): DISABLED — IBlockExtension#shouldDisplayFluidOverlay is a NeoForge-only hook
+    //   (no vanilla or Fabric equivalent in 26.2). Waterlogged dynamic timber frames render the plain
+    //   water surface instead of the "overlay" variant.
+    // @Override
+    // public boolean shouldDisplayFluidOverlay(final BlockState state, final BlockAndTintGetter level, final BlockPos pos, final FluidState fluidState)
+    // {
+    //     return true;
+    // }
 
     @Override
     protected void createBlockStateDefinition(@NotNull final StateDefinition.Builder<Block, BlockState> builder)
@@ -234,31 +241,39 @@ public class DynamicTimberFrameBlock extends AbstractBlock<DynamicTimberFrameBlo
     }
 
     @Override
-    public BlockState updateShape(
-        final BlockState stateIn,
-        @NotNull final Direction direction,
-        @NotNull final BlockState directionState,
-        @NotNull final LevelAccessor worldIn,
-        @NotNull final BlockPos currentPos,
-        @NotNull final BlockPos directionPos)
+    protected BlockState updateShape(
+        final BlockState state,
+        final LevelReader level,
+        final ScheduledTickAccess ticks,
+        final BlockPos pos,
+        final Direction directionToNeighbour,
+        final BlockPos neighbourPos,
+        final BlockState neighbourState,
+        final RandomSource random)
     {
-        final BlockEntity tileEntity = worldIn.getBlockEntity(currentPos);
+        final BlockEntity tileEntity = level.getBlockEntity(pos);
 
         if (tileEntity instanceof DynamicTimberFrameBlockEntity timberFrameBlockEntity)
         {
             for (Offset offset : Offset.values())
             {
-                updateNeighbor(timberFrameBlockEntity, worldIn.getBlockEntity(offset.applyToBlockPos(currentPos)), offset, true);
+                updateNeighbor(timberFrameBlockEntity, level.getBlockEntity(offset.applyToBlockPos(pos)), offset, true);
             }
         }
 
-        return stateIn;
+        return state;
     }
 
+    /**
+     * 26.2: {@code Block#onRemove(BlockState, Level, BlockPos, BlockState, boolean)} is gone; the
+     * "tell my neighbours I am gone" half of it is now
+     * {@code affectNeighborsAfterRemoval(BlockState, ServerLevel, BlockPos, boolean)}
+     * (/opt/mc-src/net/minecraft/world/level/block/state/BlockBehaviour.java:173).
+     */
     @Override
-    public void onRemove(final BlockState state, final Level worldIn, final BlockPos pos, final BlockState otherState, final boolean drop)
+    protected void affectNeighborsAfterRemoval(final BlockState state, final ServerLevel worldIn, final BlockPos pos, final boolean movedByPiston)
     {
-        super.onRemove(state, worldIn, pos, otherState, drop);
+        super.affectNeighborsAfterRemoval(state, worldIn, pos, movedByPiston);
 
         for (Offset offset: Offset.values())
         {
@@ -280,7 +295,7 @@ public class DynamicTimberFrameBlock extends AbstractBlock<DynamicTimberFrameBlo
     }
 
     @Override
-    public ItemStack getCloneItemStack(final BlockState state, final HitResult target, final LevelReader world, final BlockPos pos, final Player player)
+    public ItemStack getCloneItemStack(final LevelReader world, final BlockPos pos, final BlockState state, final boolean includeData)
     {
         return BlockUtils.getMaterializedItemStack(world.getBlockEntity(pos), world.registryAccess());
     }
@@ -291,20 +306,28 @@ public class DynamicTimberFrameBlock extends AbstractBlock<DynamicTimberFrameBlo
         new ArchitectsCutterRecipeBuilder(this, RecipeCategory.BUILDING_BLOCKS).count(COMPONENTS.size()).save(recipeOutput);
     }
 
-    @Override
-    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
-        return getDOExplosionResistance(super::getExplosionResistance, state, level, pos, explosion);
-    }
+    // TODO(port-26.2): DISABLED — per-material explosion resistance. NeoForge's
+    //   Block#getExplosionResistance(BlockState, BlockGetter, BlockPos, Explosion) does not exist in
+    //   vanilla 26.2 (only Block#getExplosionResistance(), /opt/mc-src/.../block/Block.java:445) and
+    //   Fabric has no hook for it, so the resistance of the skin block can no longer be applied.
+    // @Override
+    // public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
+    //     return getDOExplosionResistance(super::getExplosionResistance, state, level, pos, explosion);
+    // }
 
     @Override
     public float getDestroyProgress(@NotNull BlockState state, @NotNull Player player, @NotNull BlockGetter level, @NotNull BlockPos pos) {
         return getDODestroyProgress(super::getDestroyProgress, state, player, level, pos);
     }
 
-    @Override
-    public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
-        return getDOSoundType(super::getSoundType, state, level, pos, entity);
-    }
+    // TODO(port-26.2): DISABLED — per-material sound type. NeoForge's
+    //   Block#getSoundType(BlockState, LevelReader, BlockPos, Entity) does not exist in vanilla 26.2
+    //   (only BlockBehaviour#getSoundType(BlockState), /opt/mc-src/.../BlockBehaviour.java:404, which
+    //   has no position to read the block entity from) and Fabric has no hook for it.
+    // @Override
+    // public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
+    //     return getDOSoundType(super::getSoundType, state, level, pos, entity);
+    // }
 
     @Override
     public IMateriallyTexturedBlockComponent getMainComponent() {
@@ -316,14 +339,19 @@ public class DynamicTimberFrameBlock extends AbstractBlock<DynamicTimberFrameBlo
         fillDOItemCategory(this, items, fillItemGroupCache);
     }
 
-    @Override
-    public BlockState rotate(final BlockState state, final LevelAccessor level, final BlockPos pos, final Rotation direction)
-    {
-        if (level.getBlockEntity(pos) instanceof DynamicTimberFrameBlockEntity dynamicTimberFrameBlockEntity) {
-            dynamicTimberFrameBlockEntity.rotate(direction.ordinal());
-        }
-        return super.rotate(state, level, pos, direction);
-    }
+    // TODO(port-26.2): DISABLED — Block#rotate(BlockState, LevelAccessor, BlockPos, Rotation) is a
+    //   NeoForge-only overload; vanilla 26.2 only has rotate(BlockState, Rotation)
+    //   (/opt/mc-src/net/minecraft/world/level/block/state/BlockBehaviour.java:255), which has no
+    //   position and therefore no block entity to rotate. Rotating a dynamic timber frame (structure
+    //   tooling / MineColonies blueprints) no longer rotates its internal offset map.
+    // @Override
+    // public BlockState rotate(final BlockState state, final LevelAccessor level, final BlockPos pos, final Rotation direction)
+    // {
+    //     if (level.getBlockEntity(pos) instanceof DynamicTimberFrameBlockEntity dynamicTimberFrameBlockEntity) {
+    //         dynamicTimberFrameBlockEntity.rotate(direction.ordinal());
+    //     }
+    //     return super.rotate(state, level, pos, direction);
+    // }
 
     @Override
     public BlockState rotate(final BlockState p_60530_, final Rotation p_60531_)

@@ -1,5 +1,8 @@
 package com.ldtteam.domumornamentum.block.decorative;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.ldtteam.domumornamentum.block.AbstractBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -80,13 +83,21 @@ public class BarrelBlock extends AbstractBlock<BarrelBlock> implements SimpleWat
     }
 
     @Override
-    public BlockState updateShape(BlockState stateIn, Direction facing, BlockState facingState, LevelAccessor worldIn, BlockPos currentPos, BlockPos facingPos)
+    protected BlockState updateShape(
+        final BlockState state,
+        final LevelReader level,
+        final ScheduledTickAccess ticks,
+        final BlockPos pos,
+        final Direction directionToNeighbour,
+        final BlockPos neighbourPos,
+        final BlockState neighbourState,
+        final RandomSource random)
     {
-        if (stateIn.getValue(WATERLOGGED))
+        if (state.getValue(WATERLOGGED))
         {
-            worldIn.scheduleTick(currentPos, Fluids.WATER, Fluids.WATER.getTickDelay(worldIn));
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
 
-        return stateIn;
+        return state;
     }
 }

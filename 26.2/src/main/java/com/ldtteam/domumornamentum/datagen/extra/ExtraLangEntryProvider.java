@@ -1,6 +1,6 @@
 package com.ldtteam.domumornamentum.datagen.extra;
 
-import com.ldtteam.data.LanguageProvider;
+import com.ldtteam.domumornamentum.datagen.LanguageProvider;
 import com.ldtteam.domumornamentum.util.Constants;
 
 public class ExtraLangEntryProvider implements LanguageProvider.SubProvider

@@ -2,7 +2,6 @@ package com.ldtteam.domumornamentum.entity.block;
 
 import com.ldtteam.domumornamentum.block.IMateriallyTexturedBlock;
 import com.ldtteam.domumornamentum.client.model.data.MaterialTextureData;
-import com.ldtteam.domumornamentum.client.model.properties.ModProperties;
 import com.ldtteam.domumornamentum.component.ModDataComponents;
 import com.ldtteam.domumornamentum.util.MaterialTextureDataUtil;
 import net.minecraft.core.BlockPos;
@@ -15,7 +14,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.model.data.ModelData;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
 
@@ -75,31 +73,17 @@ public class MateriallyTexturedBlockEntity extends AbstractMateriallyTexturedBlo
         textureData = input.read(BLOCK_ENTITY_TEXTURE_DATA, MaterialTextureData.CODEC).orElse(MaterialTextureData.EMPTY);
     }
 
+    /**
+     * Fabric's replacement for NeoForge's {@code ModelData}: the chunk builder reads
+     * {@code RenderDataBlockEntity#getRenderData()} (fabric-block-getter-api-v2, implemented on
+     * vanilla {@code BlockEntity} — /opt/mc-src/net/minecraft/world/level/block/entity/BlockEntity.java:43)
+     * and hands the object straight to the model. This mod's models therefore receive the
+     * {@link MaterialTextureData} instance itself instead of a one-entry ModelData map.
+     */
     @Override
-    public void requestModelDataUpdate()
+    public @NotNull Object getRenderData()
     {
-        super.requestModelDataUpdate();
-
-        // manually ask level to recompile rendering
-        if (level != null && level.isClientSide())
-        {
-            level.setBlocksDirty(worldPosition, Blocks.AIR.defaultBlockState(), getBlockState());
-        }
-    }
-
-    @Override
-    public void onLoad()
-    {
-        // noop (dont call requestModelDataUpdate)
-    }
-
-    @NotNull
-    @Override
-    public ModelData getModelData()
-    {
-        return ModelData.builder()
-          .with(ModProperties.MATERIAL_TEXTURE_PROPERTY, this.textureData)
-          .build();
+        return this.textureData;
     }
 
     @Override

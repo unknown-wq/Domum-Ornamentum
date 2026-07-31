@@ -14,10 +14,12 @@ public class SelfUpgradingDoubleHighBlockItem extends DoubleHighBlockItem
         super(block, properties);
     }
 
-    @Override
-    public void verifyComponentsAfterLoad(final ItemStack itemStack)
-    {
-        super.verifyComponentsAfterLoad(itemStack);
-        SelfUpgradingBlockItem.upgrade(itemStack);
-    }
+    // TODO(port-26.2): DISABLED — no 26.2/Fabric equivalent of NeoForge's
+    //   IItemExtension#verifyComponentsAfterLoad. See SelfUpgradingBlockItem.
+    // @Override
+    // public void verifyComponentsAfterLoad(final ItemStack itemStack)
+    // {
+    //     super.verifyComponentsAfterLoad(itemStack);
+    //     SelfUpgradingBlockItem.upgrade(itemStack);
+    // }
 }

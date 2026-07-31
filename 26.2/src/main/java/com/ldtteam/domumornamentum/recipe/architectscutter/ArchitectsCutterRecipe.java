@@ -22,6 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
 import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -153,7 +154,11 @@ public class ArchitectsCutterRecipe implements Recipe<ArchitectsCutterRecipeInpu
         return "";
     }
 
-    @Override
+    /**
+     * 26.2: {@code Recipe#getResultItem(HolderLookup.Provider)} was removed from the interface. Kept
+     * as a plain helper because the architect's cutter menu needs the "what would this recipe make"
+     * preview without any inputs.
+     */
     public @NotNull ItemStack getResultItem(final HolderLookup.Provider provider)
     {
         final Block generatedBlock = getBlock();
@@ -179,16 +184,32 @@ public class ArchitectsCutterRecipe implements Recipe<ArchitectsCutterRecipeInpu
         return ModRecipeTypes.ARCHITECTS_CUTTER.get();
     }
 
+    /**
+     * The architect's cutter is not a recipe-book / auto-placeable recipe: the inputs are not
+     * ingredients but skins picked in a custom GUI.
+     * <p>
+     * This MUST NOT return null. {@code RecipeManager#finalizeRecipeLoading} calls
+     * {@code recipe.placementInfo().isImpossibleToPlace()} on every loaded recipe
+     * (/opt/mc-src/net/minecraft/world/item/crafting/RecipeManager.java:98) and a null here NPEs the
+     * whole datapack recipe load. {@link #isSpecial()} keeps that same call from logging
+     * "can't be placed ... will be ignored" once per cutter recipe.
+     */
     @Override
     public PlacementInfo placementInfo()
     {
-        return null;
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public boolean isSpecial()
+    {
+        return true;
     }
 
     @Override
     public RecipeBookCategory recipeBookCategory()
     {
-        return null;
+        return RecipeBookCategories.CRAFTING_MISC;
     }
 
     public @NotNull DataComponentPatch getComponentPatch()

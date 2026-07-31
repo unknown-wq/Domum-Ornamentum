@@ -1,21 +1,46 @@
 package com.ldtteam.domumornamentum.client.model.geometry;
 
-import com.ldtteam.domumornamentum.client.model.baked.MateriallyTexturedBakedModel;
-import net.minecraft.client.renderer.block.model.BlockModel;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.sprite.Material;
-import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.renderer.block.dispatch.ModelState;
-import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
-import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
 
-import java.util.function.Function;
-
-public class MateriallyTexturedGeometry implements IUnbakedGeometry<MateriallyTexturedGeometry>
+/**
+ * TODO(port-26.2): DISABLED — NeoForge's {@code IUnbakedGeometry}/{@code IGeometryBakingContext} baking stage
+ * has no Fabric or vanilla 26.2 counterpart; unbaked geometry is now {@code UnbakedGeometry#bake(TextureSlots,
+ * ModelBaker, ModelState, ModelDebugName) -> QuadCollection} and cannot produce a whole model.
+ *
+ * <p>Retexturing moved from bake time to render time - see
+ * {@code com.ldtteam.domumornamentum.client.model.loader.MateriallyTexturedModelLoader} and
+ * {@code com.ldtteam.domumornamentum.client.model.baked.MateriallyTexturedBakedModel}. This class is kept as a
+ * marker only so the original shape stays visible next to its replacement.
+ *
+ * <p>Original NeoForge implementation:
+ * <pre>
+ * public class MateriallyTexturedGeometry implements IUnbakedGeometry&lt;MateriallyTexturedGeometry&gt;
+ * {
+ *     private final Identifier innerModelLocation;
+ *
+ *     public MateriallyTexturedGeometry(final Identifier innerModelLocation)
+ *     {
+ *         this.innerModelLocation = innerModelLocation;
+ *     }
+ *
+ *     &#64;Override
+ *     public BakedModel bake(IGeometryBakingContext context, ModelBaker baker,
+ *                            Function&lt;Material, TextureAtlasSprite&gt; spriteGetter,
+ *                            ModelState modelState, ItemOverrides overrides) {
+ *         final UnbakedModel innerModel = baker.getModel(this.innerModelLocation);
+ *
+ *         if (!(innerModel instanceof BlockModel)) {
+ *             throw new IllegalStateException("BlockModel parent has to be a block model.");
+ *         }
+ *
+ *         final BakedModel innerBakedModel = innerModel.bake(baker, spriteGetter, modelState);
+ *
+ *         return new MateriallyTexturedBakedModel(innerBakedModel);
+ *     }
+ * }
+ * </pre>
+ */
+public class MateriallyTexturedGeometry
 {
     private final Identifier innerModelLocation;
 
@@ -24,18 +49,8 @@ public class MateriallyTexturedGeometry implements IUnbakedGeometry<MateriallyTe
         this.innerModelLocation = innerModelLocation;
     }
 
-    @Override
-    public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState, ItemOverrides overrides) {
-        final UnbakedModel innerModel = baker.getModel(this.innerModelLocation);
-
-        if (!(innerModel instanceof BlockModel)) {
-            throw new IllegalStateException("BlockModel parent has to be a block model.");
-        }
-
-        final BakedModel innerBakedModel = innerModel.bake(
-                baker, spriteGetter, modelState
-        );
-
-        return new MateriallyTexturedBakedModel(innerBakedModel);
+    public Identifier getInnerModelLocation()
+    {
+        return this.innerModelLocation;
     }
 }

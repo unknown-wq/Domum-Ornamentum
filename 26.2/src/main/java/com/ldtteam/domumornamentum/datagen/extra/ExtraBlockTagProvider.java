@@ -1,30 +1,21 @@
 package com.ldtteam.domumornamentum.datagen.extra;
 
+import com.ldtteam.domumornamentum.datagen.utils.IBlockTagSubProvider;
 import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.tag.ModTags;
-import com.ldtteam.domumornamentum.util.Constants;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.common.data.BlockTagsProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.concurrent.CompletableFuture;
 import net.minecraft.world.level.block.Blocks;
 
-public class ExtraBlockTagProvider extends BlockTagsProvider
+public class ExtraBlockTagProvider implements IBlockTagSubProvider
 {
-    public ExtraBlockTagProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, @Nullable ExistingFileHelper existingFileHelper) {
-        super(output, lookupProvider, Constants.MOD_ID, existingFileHelper);
-    }
 
     @Override
-    protected void addTags(HolderLookup.@NotNull Provider provider) {
+    public void addTags(final Sink sink) {
         for (final Block block : ModBlocks.getInstance().getExtraTopBlocks())
         {
-            this.tag(ModTags.EXTRA_BLOCKS).add(block);
+            sink.tag(ModTags.EXTRA_BLOCKS).add(block);
         }
     }
 

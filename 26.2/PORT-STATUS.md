@@ -174,13 +174,18 @@ cd /home/user/Domum-Ornamentum/26.2 && JAVA_HOME=/usr/lib/jvm/java-25-openjdk-am
 
 _(Любая сигнатура, которую агент был вынужден изменить против контракта. Интегратор читает первым.)_
 
-Пока пусто.
+| # | Кто | Что изменено | Почему |
+|---|---|---|---|
+| 1 | A | `IDomumOrnamentumApi#getMaterialTextureComponentType()` возвращает **`ModDataComponents.ComponentType<MaterialTextureData>`** вместо `Supplier<DataComponentType<MaterialTextureData>>`. `ModDataComponents.TEXTURE_DATA` того же типа | `ComponentType<D> implements DataComponentType<D>, Supplier<DataComponentType<D>>` (рецепт `NOTES-A §1`). В коде есть **оба** вида обращений: `TEXTURE_DATA.get()` (датаген) и `componentBuilder.set(TEXTURE_DATA, …)` / `itemStack.set(api.getMaterialTextureComponentType(), …)` (блок-сущности, `MaterialTextureData`). NeoForge даёт `Supplier`-перегрузки `ItemStack#get/set/getOrDefault`, ванилла — нет. Двойной интерфейс оставляет все 229 `.get()` и все прямые обращения компилируемыми **без правок в чужих файлах** |
+| 2 | A | `ModBlocks.registerCustomBlockItem(String, Supplier<B>, …)` третий параметр стал `BiFunction<B, Item.Properties, ? extends BlockItem>` вместо `Function<B, ? extends BlockItem>` | `Item.Properties` обязан получить `.setId(ResourceKey<Item>)`, а имя предмета известно только методу регистрации. Все вызовы — внутри `ModBlocks` (мой файл), сведены к ссылкам на конструктор `XxxBlockItem::new`; сами классы предметов не тронуты |
+| 3 | A | Новые файлы вне исходного дерева: `core/BlockIdContext.java`, `mixin/BlockBehaviourPropertiesMixin.java`, `src/main/resources/domum_ornamentum.mixins.json` | `BlockBehaviour.Properties` обязан нести `ResourceKey<Block>` **до** конструктора `BlockBehaviour` (`/opt/mc-src/.../BlockBehaviour.java:1155,1289`), а все 57 блоков DO строят `Properties` внутри собственных безаргументных конструкторов (13 абстрактных корней). Миксин ставит id из `BlockIdContext` — альтернатива потребовала бы правки 13 чужих файлов. Подробности в `../porting-26.2/FINDINGS-A.md` |
 
 ## Disabled content
 
 | Файл | Что отключено | Почему |
 |---|---|---|
 | `client/../jei/*` (4 файла) | Интеграция с JEI вырезана целиком | Сборки JEI под 26.2 не существует. У апстрима в `port/26.1` блок JEI в `gradle/dependencies.gradle` уже закомментирован — автор сам показал, что сборки нет. Подробности и план возврата — в `PORT-GAPS.md` |
+| `block/ModCreativeTabs.java` | `CreativeModeTab.Builder#withTabsBefore(...)` на двух вкладках | Метода нет в 26.2 (`/opt/mc-src/net/minecraft/world/item/CreativeModeTab.java:120-192`); порядок модовых вкладок задаёт `fabric-creative-tab-api-v1`. Оригинал сохранён в комментарии рядом |
 
 ## Verification
 
@@ -188,7 +193,9 @@ _(Заполняется по мере прогона. Что осталось �
 
 | Задача | Статус |
 |---|---|
-| `compileJava` | не запускалась |
+| Конфигурация Gradle + резолв зависимостей | ✅ проходит (Loom 1.17.13, MC 26.2, loader 0.19.3, fabric-api 0.154.2+26.2, `sponge-mixin` и `mixinextras-fabric` подтягиваются транзитивно). Только **онлайн**: `--offline` падает, этих двух артефактов нет в кэше |
+| `compileJava` — файлы агента A | ✅ ноль ошибок во всех 16 файлах, кроме одной внешней зависимости: `DomumOrnamentumClient` ждёт `client/ClientRegistrations.register()` от агента C |
+| `compileJava` (весь проект) | ❌ 2448 ошибок в зонах B/C/D — порт в процессе |
 | `build` | не запускалась |
 | `runDatagen` | не запускалась |
 | `runServer` | не запускалась |

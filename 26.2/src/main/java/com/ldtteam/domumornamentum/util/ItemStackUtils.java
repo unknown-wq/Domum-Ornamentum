@@ -29,11 +29,12 @@ public class ItemStackUtils {
         final Identifier mainHandItemLocation = itemRegistry.getKey(mainHandStack.getItem());
         final Identifier offHandItemLocation = itemRegistry.getKey(offHandStack.getItem());
 
-        if (blockRegistry.containsKey(mainHandItemLocation) && blockRegistry.get(mainHandItemLocation) instanceof IMateriallyTexturedBlock) {
+        // 26.2: Registry#get(Identifier) returns Optional<Holder.Reference<T>>; the nullable value lookup is getValue(...).
+        if (blockRegistry.containsKey(mainHandItemLocation) && blockRegistry.getValue(mainHandItemLocation) instanceof IMateriallyTexturedBlock) {
             return mainHandStack;
         }
 
-        if (blockRegistry.containsKey(offHandItemLocation) && blockRegistry.get(offHandItemLocation) instanceof IMateriallyTexturedBlock) {
+        if (blockRegistry.containsKey(offHandItemLocation) && blockRegistry.getValue(offHandItemLocation) instanceof IMateriallyTexturedBlock) {
             return offHandStack;
         }
 

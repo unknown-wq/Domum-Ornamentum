@@ -1,39 +1,29 @@
 package com.ldtteam.domumornamentum.datagen.wall.paper;
 
+import com.ldtteam.domumornamentum.datagen.utils.IBlockTagSubProvider;
 import com.ldtteam.domumornamentum.tag.ModTags;
-import com.ldtteam.domumornamentum.util.Constants;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.common.data.BlockTagsProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.concurrent.CompletableFuture;
 import net.minecraft.world.level.block.Blocks;
 
-public class PaperwallComponentTagProvider extends BlockTagsProvider
+public class PaperwallComponentTagProvider implements IBlockTagSubProvider
 {
-    public PaperwallComponentTagProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, @Nullable ExistingFileHelper existingFileHelper) {
-        super(output, lookupProvider, Constants.MOD_ID, existingFileHelper);
-    }
 
-    @SuppressWarnings("unchecked")
     @Override
-    protected void addTags(HolderLookup.@NotNull Provider provider) {
+    public void addTags(final Sink sink) {
 
-        this.tag(ModTags.PAPERWALL_FRAME)
+        sink.tag(ModTags.PAPERWALL_FRAME)
           .addTags(
             BlockTags.PLANKS,
             ModTags.GLOBAL_DEFAULT
           );
 
-        this.tag(ModTags.PAPERWALL_CENTER)
+        sink.tag(ModTags.PAPERWALL_CENTER)
           .addTags(
             BlockTags.PLANKS,
-            Tags.Blocks.STONES,
+            ConventionalBlockTags.STONES,
             ModTags.GLOBAL_DEFAULT
           );
 

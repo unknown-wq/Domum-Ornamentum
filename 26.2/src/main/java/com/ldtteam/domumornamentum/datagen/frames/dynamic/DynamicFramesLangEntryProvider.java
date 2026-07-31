@@ -1,6 +1,6 @@
 package com.ldtteam.domumornamentum.datagen.frames.dynamic;
 
-import com.ldtteam.data.LanguageProvider;
+import com.ldtteam.domumornamentum.datagen.LanguageProvider;
 import com.ldtteam.domumornamentum.block.types.TimberFrameType;
 import com.ldtteam.domumornamentum.util.Constants;
 

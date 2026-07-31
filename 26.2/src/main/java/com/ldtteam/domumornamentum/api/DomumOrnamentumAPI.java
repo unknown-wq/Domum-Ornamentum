@@ -7,9 +7,6 @@ import com.ldtteam.domumornamentum.block.MateriallyTexturedBlockManager;
 import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.client.model.data.MaterialTextureData;
 import com.ldtteam.domumornamentum.component.ModDataComponents;
-import net.minecraft.core.component.DataComponentType;
-
-import java.util.function.Supplier;
 
 public class DomumOrnamentumAPI implements IDomumOrnamentumApi
 {
@@ -33,7 +30,7 @@ public class DomumOrnamentumAPI implements IDomumOrnamentumApi
     }
 
     @Override
-    public Supplier<DataComponentType<MaterialTextureData>> getMaterialTextureComponentType()
+    public ModDataComponents.ComponentType<MaterialTextureData> getMaterialTextureComponentType()
     {
         return ModDataComponents.TEXTURE_DATA;
     }

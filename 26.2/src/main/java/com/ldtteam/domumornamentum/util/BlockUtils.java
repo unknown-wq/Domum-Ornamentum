@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.neoforged.fml.loading.FMLEnvironment;
+import net.fabricmc.loader.api.FabricLoader;
 
 import java.util.Collections;
 import java.util.List;
@@ -71,7 +71,7 @@ public class BlockUtils
         final Property<T> property,
         final T value)
     {
-        if (!FMLEnvironment.production && !(itemStack.getItem() instanceof BlockItem))
+        if (FabricLoader.getInstance().isDevelopmentEnvironment() && !(itemStack.getItem() instanceof BlockItem))
         {
             throw new IllegalArgumentException("item not BlockItem: " + itemStack.getItem());
         }

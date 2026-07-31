@@ -1,6 +1,6 @@
 package com.ldtteam.domumornamentum.datagen.panel;
 
-import com.ldtteam.data.LanguageProvider;
+import com.ldtteam.domumornamentum.datagen.LanguageProvider;
 import com.ldtteam.domumornamentum.block.types.TrapdoorType;
 import com.ldtteam.domumornamentum.util.Constants;
 

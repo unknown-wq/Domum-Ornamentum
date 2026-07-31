@@ -3,38 +3,30 @@ package com.ldtteam.domumornamentum.datagen.allbrick;
 import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.decorative.AllBrickBlock;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
-import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
-import com.ldtteam.domumornamentum.util.Constants;
-import net.minecraft.data.DataGenerator;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-public class AllBrickBlockStateProvider extends BlockStateProvider
+public class AllBrickBlockStateProvider implements IBlockStateSubProvider
 {
-
-    public AllBrickBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
-
     @Override
-    protected void registerStatesAndModels() {
-        ModBlocks.getInstance().getAllBrickBlocks().forEach(this::registerStatesAndModelsFor);
+    public void generate(final ModelCollector models) {
+        ModBlocks.getInstance().getAllBrickBlocks().forEach(block -> generateFor(models, block));
     }
 
-    private void registerStatesAndModelsFor(AllBrickBlock allBrickBlock) {
-        final ModelFile blockModel = models().withExistingParent(
-                        "block/allbrick/" + allBrickBlock.getRegistryName().getPath(),
-                        modLoc("block/allbrick/" + Objects.requireNonNull(allBrickBlock.getRegistryName()).getPath() + "_spec"))
-                .customLoader(MateriallyTexturedModelBuilder::new)
-                .end();
-        simpleBlock(allBrickBlock, blockModel);
+    private void generateFor(final ModelCollector models, final AllBrickBlock allBrickBlock) {
+        final String name = Objects.requireNonNull(allBrickBlock.getRegistryName()).getPath();
+        final Identifier blockModel = models.materiallyTextured(
+                "block/allbrick/" + name,
+                ModelCollector.modLoc("block/allbrick/" + name + "_spec"));
 
-        ModelBuilderUtils.applyDefaultItemTransforms(itemModels().getBuilder(allBrickBlock.getRegistryName().getPath())
-                .parent(blockModel));
+        models.simpleBlock(allBrickBlock, blockModel);
+
+        models.itemModel(allBrickBlock, name,
+                MateriallyTexturedModelBuilder.withParent(blockModel).defaultItemTransforms().build());
     }
 
     @NotNull

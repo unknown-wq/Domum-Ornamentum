@@ -1,13 +1,21 @@
 package com.ldtteam.domumornamentum.client.event.handlers;
 
-import com.ldtteam.domumornamentum.util.Constants;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 
-@EventBusSubscriber(modid = Constants.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+/**
+ * Client tick counter.
+ *
+ * <p>Ported from the NeoForge {@code @EventBusSubscriber(bus = GAME)} +
+ * {@code @SubscribeEvent onTickClientTick(ClientTickEvent.Pre)} shape to Fabric's
+ * {@code ClientTickEvents.END_CLIENT_TICK} (contract C5: every {@code @SubscribeEvent} becomes an explicit
+ * registration from the client entrypoint). Registration happens in
+ * {@code com.ldtteam.domumornamentum.client.ClientRegistrations#register()}.
+ *
+ * <p>NeoForge fired {@code Pre} (before the tick); Fabric's lifecycle module exposes
+ * {@code START_CLIENT_TICK} and {@code END_CLIENT_TICK}. Only the counter's phase within a tick changes,
+ * which nothing in the mod depends on.
+ */
 public class ClientTickEventHandler
 {
     private static final ClientTickEventHandler INSTANCE = new ClientTickEventHandler();
@@ -24,16 +32,19 @@ public class ClientTickEventHandler
     {
     }
 
-    @SubscribeEvent
-    public static void onTickClientTick(final ClientTickEvent.Pre event)
+    /**
+     * Hooks the counter into the client tick loop.
+     */
+    public static void register()
     {
-        ClientTickEventHandler.getInstance().onClientTick();
+        ClientTickEvents.END_CLIENT_TICK.register(minecraft -> getInstance().onClientTick(minecraft));
     }
 
-    private void onClientTick()
+    private void onClientTick(final Minecraft minecraft)
     {
         clientTicks++;
-        if (!Minecraft.getInstance().isPaused()) {
+        if (!minecraft.isPaused())
+        {
             nonePausedTicks++;
         }
     }

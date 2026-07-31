@@ -81,7 +81,7 @@ public class AllBrickStairBlock extends AbstractBlockStairs<AllBrickStairBlock> 
     }
 
     @Override
-    public ItemStack getCloneItemStack(final BlockState state, final HitResult target, final LevelReader world, final BlockPos pos, final Player player)
+    public ItemStack getCloneItemStack(final LevelReader world, final BlockPos pos, final BlockState state, final boolean includeData)
     {
         return BlockUtils.getMaterializedItemStack(world.getBlockEntity(pos), world.registryAccess());
     }
@@ -92,20 +92,28 @@ public class AllBrickStairBlock extends AbstractBlockStairs<AllBrickStairBlock> 
         new ArchitectsCutterRecipeBuilder(this, RecipeCategory.BUILDING_BLOCKS).count(COMPONENTS.size()).save(recipeOutput);
     }
 
-    @Override
-    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
-        return getDOExplosionResistance(super::getExplosionResistance, state, level, pos, explosion);
-    }
+    // TODO(port-26.2): DISABLED — per-material explosion resistance. NeoForge's
+    //   Block#getExplosionResistance(BlockState, BlockGetter, BlockPos, Explosion) does not exist in
+    //   vanilla 26.2 (only Block#getExplosionResistance(), /opt/mc-src/.../block/Block.java:445) and
+    //   Fabric has no hook for it, so the resistance of the skin block can no longer be applied.
+    // @Override
+    // public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
+    //     return getDOExplosionResistance(super::getExplosionResistance, state, level, pos, explosion);
+    // }
 
     @Override
     public float getDestroyProgress(@NotNull BlockState state, @NotNull Player player, @NotNull BlockGetter level, @NotNull BlockPos pos) {
         return getDODestroyProgress(super::getDestroyProgress, state, player, level, pos);
     }
 
-    @Override
-    public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
-        return getDOSoundType(super::getSoundType, state, level, pos, entity);
-    }
+    // TODO(port-26.2): DISABLED — per-material sound type. NeoForge's
+    //   Block#getSoundType(BlockState, LevelReader, BlockPos, Entity) does not exist in vanilla 26.2
+    //   (only BlockBehaviour#getSoundType(BlockState), /opt/mc-src/.../BlockBehaviour.java:404, which
+    //   has no position to read the block entity from) and Fabric has no hook for it.
+    // @Override
+    // public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
+    //     return getDOSoundType(super::getSoundType, state, level, pos, entity);
+    // }
 
     @Override
     public IMateriallyTexturedBlockComponent getMainComponent() {

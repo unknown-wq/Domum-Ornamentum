@@ -2,28 +2,27 @@ package com.ldtteam.domumornamentum.datagen.extra;
 
 import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.decorative.ExtraBlock;
-import com.ldtteam.domumornamentum.util.Constants;
-import net.minecraft.data.DataGenerator;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
-public class ExtraBlockStateProvider extends BlockStateProvider
+import java.util.Locale;
+
+public class ExtraBlockStateProvider implements IBlockStateSubProvider
 {
-
-    public ExtraBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
-
     @Override
-    protected void registerStatesAndModels() {
-        ModBlocks.getInstance().getExtraTopBlocks().forEach(this::registerStatesAndModelsFor);
+    public void generate(final ModelCollector models) {
+        ModBlocks.getInstance().getExtraTopBlocks().forEach(block -> generateFor(models, block));
     }
 
-    private void registerStatesAndModelsFor(ExtraBlock extraBlock) {
-        final ModelFile cubeAll = models().cubeAll("block/extra/" + extraBlock.getType().getCategory().name().toLowerCase() + "/" + extraBlock.getRegistryName().getPath(), modLoc("block/extra/" + extraBlock.getRegistryName().getPath()));
-        simpleBlockWithItem(extraBlock, cubeAll);
+    private void generateFor(final ModelCollector models, final ExtraBlock extraBlock) {
+        final String name = extraBlock.getRegistryName().getPath();
+        final Identifier cubeAll = models.cubeAll(
+                "block/extra/" + extraBlock.getType().getCategory().name().toLowerCase(Locale.ROOT) + "/" + name,
+                ModelCollector.modLoc("block/extra/" + name));
+        models.simpleBlock(extraBlock, cubeAll);
+        models.simpleBlockItem(extraBlock, cubeAll);
     }
 
     @NotNull

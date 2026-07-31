@@ -1,6 +1,6 @@
 package com.ldtteam.domumornamentum.datagen.stair;
 
-import com.ldtteam.data.LanguageProvider;
+import com.ldtteam.domumornamentum.datagen.LanguageProvider;
 import com.ldtteam.domumornamentum.util.Constants;
 
 public class StairsLangEntryProvider implements LanguageProvider.SubProvider

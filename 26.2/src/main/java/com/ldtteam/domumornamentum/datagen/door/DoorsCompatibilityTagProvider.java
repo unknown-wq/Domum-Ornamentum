@@ -1,24 +1,12 @@
 package com.ldtteam.domumornamentum.datagen.door;
 
+import com.ldtteam.domumornamentum.datagen.utils.IBlockTagSubProvider;
 import com.ldtteam.domumornamentum.block.ModBlocks;
-import com.ldtteam.domumornamentum.util.Constants;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
-import net.neoforged.neoforge.common.data.BlockTagsProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.concurrent.CompletableFuture;
-
-public class DoorsCompatibilityTagProvider extends BlockTagsProvider
+public class DoorsCompatibilityTagProvider implements IBlockTagSubProvider
 {
-
-
-    public DoorsCompatibilityTagProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, @Nullable ExistingFileHelper existingFileHelper) {
-        super(output, lookupProvider, Constants.MOD_ID, existingFileHelper);
-    }
 
     @Override
     @NotNull
@@ -28,13 +16,13 @@ public class DoorsCompatibilityTagProvider extends BlockTagsProvider
     }
 
     @Override
-    protected void addTags(HolderLookup.Provider provider) {
-        this.tag(BlockTags.DOORS)
+    public void addTags(final Sink sink) {
+        sink.tag(BlockTags.DOORS)
                 .add(
                         ModBlocks.getInstance().getDoor()
                 );
 
-        this.tag(BlockTags.WOODEN_DOORS)
+        sink.tag(BlockTags.WOODEN_DOORS)
                 .add(
                         ModBlocks.getInstance().getDoor()
                 );

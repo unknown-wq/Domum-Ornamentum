@@ -79,6 +79,15 @@ public interface IMateriallyTexturedBlock
         return stack.isCorrectToolForDrops(state);
     }
 
+    /**
+     * Returns the explosion resistance of the skin block placed in the main component, falling back
+     * to this block's own value.
+     * <p>
+     * 26.2: vanilla only has {@code Block#getExplosionResistance()} with no arguments
+     * (/opt/mc-src/net/minecraft/world/level/block/Block.java:445) — NeoForge's positional overload is
+     * gone and Fabric has no replacement hook, so no block calls this any more. Kept (and rewired onto
+     * the no-arg vanilla method) so third parties such as MineColonies keep compiling.
+     */
     default float getDOExplosionResistance(final QuadFunction<BlockState, BlockGetter, BlockPos, Explosion, Float> inputFunction, BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof IMateriallyTexturedBlockEntity mtbe) {
@@ -89,7 +98,7 @@ public interface IMateriallyTexturedBlock
             Block block = mtbe.getTextureData().getTexturedComponents().get(getMainComponent().getId());
             if (block != null)
             {
-                return block.getExplosionResistance(state, level, pos, explosion);
+                return block.getExplosionResistance();
             }
         }
         return inputFunction.apply(state, level, pos, explosion);
@@ -111,6 +120,15 @@ public interface IMateriallyTexturedBlock
         return inputFunction.apply(state, player, level, pos);
     }
 
+    /**
+     * Returns the sound type of the skin block placed in the main component, falling back to this
+     * block's own value.
+     * <p>
+     * 26.2: vanilla only has {@code BlockBehaviour#getSoundType(BlockState)}
+     * (/opt/mc-src/net/minecraft/world/level/block/state/BlockBehaviour.java:404) — NeoForge's
+     * positional overload is gone and Fabric has no replacement hook, so no block calls this any more.
+     * Kept (and rewired onto the skin block's default state) so third parties keep compiling.
+     */
     default SoundType getDOSoundType(final QuadFunction<BlockState, LevelReader, BlockPos, Entity, SoundType> inputFunction, BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof IMateriallyTexturedBlockEntity mtbe) {
@@ -121,7 +139,7 @@ public interface IMateriallyTexturedBlock
             Block block = mtbe.getTextureData().getTexturedComponents().get(getMainComponent().getId());
             if (block != null)
             {
-                return block.getSoundType(state, level, pos, entity);
+                return block.defaultBlockState().getSoundType();
             }
         }
 

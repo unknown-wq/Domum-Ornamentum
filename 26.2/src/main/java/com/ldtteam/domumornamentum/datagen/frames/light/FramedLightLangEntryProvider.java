@@ -1,6 +1,6 @@
 package com.ldtteam.domumornamentum.datagen.frames.light;
 
-import com.ldtteam.data.LanguageProvider;
+import com.ldtteam.domumornamentum.datagen.LanguageProvider;
 import com.ldtteam.domumornamentum.block.types.FramedLightType;
 import com.ldtteam.domumornamentum.util.Constants;
 

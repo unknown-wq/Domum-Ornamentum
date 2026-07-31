@@ -1,6 +1,6 @@
 package com.ldtteam.domumornamentum.datagen.shingle.normal;
 
-import com.ldtteam.data.LanguageProvider;
+import com.ldtteam.domumornamentum.datagen.LanguageProvider;
 import com.ldtteam.domumornamentum.util.Constants;
 
 public class ShinglesLangEntryProvider implements LanguageProvider.SubProvider

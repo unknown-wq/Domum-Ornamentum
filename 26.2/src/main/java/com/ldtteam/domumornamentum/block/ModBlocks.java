@@ -7,25 +7,27 @@ import com.ldtteam.domumornamentum.block.types.FramedLightType;
 import com.ldtteam.domumornamentum.block.types.TimberFrameType;
 import com.ldtteam.domumornamentum.block.vanilla.*;
 import com.ldtteam.domumornamentum.client.model.data.MaterialTextureData;
+import com.ldtteam.domumornamentum.core.BlockIdContext;
 import com.ldtteam.domumornamentum.item.decoration.*;
 import com.ldtteam.domumornamentum.item.interfaces.IDoItem;
 import com.ldtteam.domumornamentum.item.vanilla.*;
 import com.ldtteam.domumornamentum.shingles.ShingleHeightType;
 import com.ldtteam.domumornamentum.util.Constants;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.minecraft.world.level.block.Blocks;
@@ -39,10 +41,12 @@ import net.minecraft.world.level.block.Blocks;
 @SuppressWarnings({"squid:ClassVariableVisibilityCheck", "squid:S2444", "squid:S1444", "squid:S1820",})
 public final class ModBlocks implements IModBlocks {
     /**
-     * The deferred registry.
+     * Everything this mod put into {@link BuiltInRegistries#BLOCK} / {@link BuiltInRegistries#ITEM}, in
+     * registration order. Replaces NeoForge's per-mod {@code DeferredRegister} view, which does not exist on
+     * Fabric — vanilla registries are shared by every mod, so the mod has to remember its own entries.
      */
-    public final static DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Constants.MOD_ID);
-    public final static DeferredRegister.Items ITEMS = DeferredRegister.createItems(Constants.MOD_ID);
+    private final static List<Block> BLOCKS = new ArrayList<>();
+    private final static List<Item> ITEMS = new ArrayList<>();
 
     private static final List<Supplier<TimberFrameBlock>> TIMBER_FRAMES = new ArrayList<>();
     private static final List<Supplier<FramedLightBlock>> FRAMED_LIGHT = new ArrayList<>();
@@ -55,55 +59,55 @@ public final class ModBlocks implements IModBlocks {
 
     private static final ModBlocks INSTANCE = new ModBlocks();
 
-    private static final DeferredBlock<ArchitectsCutterBlock> ARCHITECTS_CUTTER;
-    private static final DeferredBlock<ShingleBlock> SHINGLE;
-    private static final DeferredBlock<ShingleBlock> SHINGLE_FLAT;
-    private static final DeferredBlock<ShingleBlock> SHINGLE_FLAT_LOWER;
-    private static final DeferredBlock<ShingleSlabBlock> SHINGLE_SLAB;
-    private static final DeferredBlock<PaperWallBlock> PAPER_WALL;
-    private static final DeferredBlock<BarrelBlock> STANDING_BARREL;
-    private static final DeferredBlock<BarrelBlock> LAYING_BARREL;
-    private static final DeferredBlock<FenceBlock> FENCE;
-    private static final DeferredBlock<FenceGateBlock> FENCE_GATE;
-    private static final DeferredBlock<SlabBlock> SLAB;
-    private static final DeferredBlock<WallBlock> WALL;
-    private static final DeferredBlock<StairBlock> STAIR;
-    private static final DeferredBlock<TrapdoorBlock> TRAPDOOR;
-    private static final DeferredBlock<DoorBlock> DOOR;
-    private static final DeferredBlock<PostBlock> POST;
-    private static final DeferredBlock<PanelBlock> PANEL;
-    private static final DeferredBlock<FancyDoorBlock> FANCY_DOOR;
-    private static final DeferredBlock<FancyTrapdoorBlock> FANCY_TRAPDOOR;
-    private static final DeferredBlock<PaperWallBlock> TILED_PAPER_WALL;
-    private static final DeferredBlock<DynamicTimberFrameBlock> DYNAMIC_TIMBER_FRAME;
+    private static final Supplier<ArchitectsCutterBlock> ARCHITECTS_CUTTER;
+    private static final Supplier<ShingleBlock> SHINGLE;
+    private static final Supplier<ShingleBlock> SHINGLE_FLAT;
+    private static final Supplier<ShingleBlock> SHINGLE_FLAT_LOWER;
+    private static final Supplier<ShingleSlabBlock> SHINGLE_SLAB;
+    private static final Supplier<PaperWallBlock> PAPER_WALL;
+    private static final Supplier<BarrelBlock> STANDING_BARREL;
+    private static final Supplier<BarrelBlock> LAYING_BARREL;
+    private static final Supplier<FenceBlock> FENCE;
+    private static final Supplier<FenceGateBlock> FENCE_GATE;
+    private static final Supplier<SlabBlock> SLAB;
+    private static final Supplier<WallBlock> WALL;
+    private static final Supplier<StairBlock> STAIR;
+    private static final Supplier<TrapdoorBlock> TRAPDOOR;
+    private static final Supplier<DoorBlock> DOOR;
+    private static final Supplier<PostBlock> POST;
+    private static final Supplier<PanelBlock> PANEL;
+    private static final Supplier<FancyDoorBlock> FANCY_DOOR;
+    private static final Supplier<FancyTrapdoorBlock> FANCY_TRAPDOOR;
+    private static final Supplier<PaperWallBlock> TILED_PAPER_WALL;
+    private static final Supplier<DynamicTimberFrameBlock> DYNAMIC_TIMBER_FRAME;
 
     static {
         ARCHITECTS_CUTTER = registerSimpleBlockItem("architectscutter", ArchitectsCutterBlock::new);
 
         for (final TimberFrameType blockType : TimberFrameType.values()) {
-            TIMBER_FRAMES.add(registerCustomBlockItem(blockType.getName(), () -> new TimberFrameBlock(blockType), b -> new TimberFrameBlockItem(b, new Item.Properties())));
+            TIMBER_FRAMES.add(registerCustomBlockItem(blockType.getName(), () -> new TimberFrameBlock(blockType), TimberFrameBlockItem::new));
         }
-        DYNAMIC_TIMBER_FRAME = registerCustomBlockItem("dynamic_timberframe", () -> new DynamicTimberFrameBlock(), b -> new DynamicTimberFrameBlockItem(b, new Item.Properties()));
+        DYNAMIC_TIMBER_FRAME = registerCustomBlockItem("dynamic_timberframe", () -> new DynamicTimberFrameBlock(), DynamicTimberFrameBlockItem::new);
 
-        SHINGLE = registerCustomBlockItem("shingle", ShingleBlock::new, b -> new ShingleBlockItem(b, new Item.Properties()));
-        SHINGLE_FLAT = registerCustomBlockItem("shingle_flat", ShingleBlock::new, b -> new ShingleBlockItem(b, new Item.Properties()));
-        SHINGLE_FLAT_LOWER = registerCustomBlockItem("shingle_flat_lower", ShingleBlock::new, b -> new ShingleBlockItem(b, new Item.Properties()));
+        SHINGLE = registerCustomBlockItem("shingle", ShingleBlock::new, ShingleBlockItem::new);
+        SHINGLE_FLAT = registerCustomBlockItem("shingle_flat", ShingleBlock::new, ShingleBlockItem::new);
+        SHINGLE_FLAT_LOWER = registerCustomBlockItem("shingle_flat_lower", ShingleBlock::new, ShingleBlockItem::new);
 
-        SHINGLE_SLAB = registerCustomBlockItem("shingle_slab", ShingleSlabBlock::new, b -> new ShingleSlabBlockItem(b, new Item.Properties()));
-        PAPER_WALL = registerCustomBlockItem("blockpaperwall", PaperWallBlock::new, b -> new PaperwallBlockItem(b, new Item.Properties()));
-        TILED_PAPER_WALL = registerCustomBlockItem("blocktiledpaperwall", PaperWallBlock::new, b -> new PaperwallBlockItem(b, new Item.Properties()));
+        SHINGLE_SLAB = registerCustomBlockItem("shingle_slab", ShingleSlabBlock::new, ShingleSlabBlockItem::new);
+        PAPER_WALL = registerCustomBlockItem("blockpaperwall", PaperWallBlock::new, PaperwallBlockItem::new);
+        TILED_PAPER_WALL = registerCustomBlockItem("blocktiledpaperwall", PaperWallBlock::new, PaperwallBlockItem::new);
 
-        PILLARS.add(registerCustomBlockItem("blockpillar", PillarBlock::new, b -> new PillarBlockItem(b, new Item.Properties())));
-        PILLARS.add(registerCustomBlockItem("blockypillar", PillarBlock::new, b -> new PillarBlockItem(b, new Item.Properties())));
-        PILLARS.add(registerCustomBlockItem("squarepillar", PillarBlock::new, b -> new PillarBlockItem(b, new Item.Properties())));
+        PILLARS.add(registerCustomBlockItem("blockpillar", PillarBlock::new, PillarBlockItem::new));
+        PILLARS.add(registerCustomBlockItem("blockypillar", PillarBlock::new, PillarBlockItem::new));
+        PILLARS.add(registerCustomBlockItem("squarepillar", PillarBlock::new, PillarBlockItem::new));
 
         for (final ExtraBlockType blockType : ExtraBlockType.values()) {
-            EXTRA_TOP_BLOCKS.add(registerCustomBlockItem(blockType.getSerializedName(), () -> new ExtraBlock(blockType), b -> new ExtraBlockItem(b, new Item.Properties())));
+            EXTRA_TOP_BLOCKS.add(registerCustomBlockItem(blockType.getSerializedName(), () -> new ExtraBlock(blockType), ExtraBlockItem::new));
         }
 
         for (final FramedLightType blockType : FramedLightType.values())
         {
-            FRAMED_LIGHT.add(registerCustomBlockItem(blockType.getName(), () -> new FramedLightBlock(blockType), b -> new FramedLightBlockItem(b, new Item.Properties())));
+            FRAMED_LIGHT.add(registerCustomBlockItem(blockType.getName(), () -> new FramedLightBlock(blockType), FramedLightBlockItem::new));
         }
 
         for (final DyeColor color : DyeColor.values()) {
@@ -117,23 +121,23 @@ public final class ModBlocks implements IModBlocks {
         STANDING_BARREL = registerSimpleBlockItem("blockbarreldeco_standing", BarrelBlock::new);
         LAYING_BARREL = registerSimpleBlockItem("blockbarreldeco_onside", BarrelBlock::new);
 
-        FENCE = registerCustomBlockItem("vanilla_fence_compat", FenceBlock::new, b -> new FenceBlockItem(b, new Item.Properties()));
-        FENCE_GATE = registerCustomBlockItem("vanilla_fence_gate_compat", FenceGateBlock::new, b -> new FenceGateBlockItem(b, new Item.Properties()));
-        SLAB = registerCustomBlockItem("vanilla_slab_compat", SlabBlock::new, b -> new SlabBlockItem(b, new Item.Properties()));
-        WALL = registerCustomBlockItem("vanilla_wall_compat", WallBlock::new, b -> new WallBlockItem(b, new Item.Properties()));
-        STAIR = registerCustomBlockItem("vanilla_stairs_compat", StairBlock::new, b -> new StairsBlockItem(b, new Item.Properties()));
-        TRAPDOOR = registerCustomBlockItem("vanilla_trapdoors_compat", TrapdoorBlock::new, b -> new TrapdoorBlockItem(b, new Item.Properties()));
-        DOOR = registerCustomBlockItem("vanilla_doors_compat", DoorBlock::new, b -> new DoorBlockItem(b, new Item.Properties()));
-        PANEL = registerCustomBlockItem("panel", PanelBlock::new, b -> new PanelBlockItem(b, new Item.Properties()));
-        ALL_BRICK.add(registerCustomBlockItem("light_brick", AllBrickBlock::new, b -> new AllBrickBlockItem(b, new Item.Properties())));
-        ALL_BRICK.add(registerCustomBlockItem("dark_brick", AllBrickBlock::new, b -> new AllBrickBlockItem(b, new Item.Properties())));
-        ALL_BRICK_STAIR.add(registerCustomBlockItem("light_brick_stair", AllBrickStairBlock::new, b -> new AllBrickStairBlockItem(b, new Item.Properties())));
-        ALL_BRICK_STAIR.add(registerCustomBlockItem("dark_brick_stair", AllBrickStairBlock::new, b -> new AllBrickStairBlockItem(b, new Item.Properties())));
+        FENCE = registerCustomBlockItem("vanilla_fence_compat", FenceBlock::new, FenceBlockItem::new);
+        FENCE_GATE = registerCustomBlockItem("vanilla_fence_gate_compat", FenceGateBlock::new, FenceGateBlockItem::new);
+        SLAB = registerCustomBlockItem("vanilla_slab_compat", SlabBlock::new, SlabBlockItem::new);
+        WALL = registerCustomBlockItem("vanilla_wall_compat", WallBlock::new, WallBlockItem::new);
+        STAIR = registerCustomBlockItem("vanilla_stairs_compat", StairBlock::new, StairsBlockItem::new);
+        TRAPDOOR = registerCustomBlockItem("vanilla_trapdoors_compat", TrapdoorBlock::new, TrapdoorBlockItem::new);
+        DOOR = registerCustomBlockItem("vanilla_doors_compat", DoorBlock::new, DoorBlockItem::new);
+        PANEL = registerCustomBlockItem("panel", PanelBlock::new, PanelBlockItem::new);
+        ALL_BRICK.add(registerCustomBlockItem("light_brick", AllBrickBlock::new, AllBrickBlockItem::new));
+        ALL_BRICK.add(registerCustomBlockItem("dark_brick", AllBrickBlock::new, AllBrickBlockItem::new));
+        ALL_BRICK_STAIR.add(registerCustomBlockItem("light_brick_stair", AllBrickStairBlock::new, AllBrickStairBlockItem::new));
+        ALL_BRICK_STAIR.add(registerCustomBlockItem("dark_brick_stair", AllBrickStairBlock::new, AllBrickStairBlockItem::new));
 
-        POST = registerCustomBlockItem("post", PostBlock::new, b -> new PostBlockItem(b, new Item.Properties()));
+        POST = registerCustomBlockItem("post", PostBlock::new, PostBlockItem::new);
 
-        FANCY_DOOR = registerCustomBlockItem("fancy_door", FancyDoorBlock::new, b -> new FancyDoorBlockItem(b, new Item.Properties()));
-        FANCY_TRAPDOOR = registerCustomBlockItem("fancy_trapdoors", FancyTrapdoorBlock::new, b -> new FancyTrapdoorBlockItem(b, new Item.Properties()));
+        FANCY_DOOR = registerCustomBlockItem("fancy_door", FancyDoorBlock::new, FancyDoorBlockItem::new);
+        FANCY_TRAPDOOR = registerCustomBlockItem("fancy_trapdoors", FancyTrapdoorBlock::new, FancyTrapdoorBlockItem::new);
     }
 
     /**
@@ -152,29 +156,75 @@ public final class ModBlocks implements IModBlocks {
     }
 
     /**
-     * Utility shorthand to register blocks using the deferred registry.
+     * Class-load hook. Everything is registered eagerly from the static initialiser above (contract C1);
+     * calling this from the mod initialiser is what pins the moment it happens.
+     */
+    public static void init()
+    {
+    }
+
+    public static ResourceKey<Block> blockKey(final String name)
+    {
+        return ResourceKey.create(Registries.BLOCK, Constants.resLocDO(name));
+    }
+
+    public static ResourceKey<Item> itemKey(final String name)
+    {
+        return ResourceKey.create(Registries.ITEM, Constants.resLocDO(name));
+    }
+
+    /**
+     * Utility shorthand to register blocks eagerly into the vanilla registries.
      * Register item block together.
      *
      * @param name  the registry name of the block
      * @param block a factory / constructor to create the block on demand
      * @param <B>   the block subclass for the factory response
-     * @return the block entry saved to the registry
+     * @return a supplier of the block entry saved to the registry
      */
-    public static <B extends Block> DeferredBlock<B> registerSimpleBlockItem(String name, Supplier<B> block)
+    public static <B extends Block> Supplier<B> registerSimpleBlockItem(String name, Supplier<B> block)
     {
-        final DeferredBlock<B> registered = BLOCKS.register(name, block);
-        ITEMS.registerSimpleBlockItem(registered);
-        return registered;
+        final B registered = registerBlock(name, block);
+        registerItem(name, new BlockItem(registered, new Item.Properties().useBlockDescriptionPrefix().setId(itemKey(name))));
+        return () -> registered;
     }
 
-    public static <B extends Block> DeferredBlock<B> registerCustomBlockItem(String name, Supplier<B> block, Function<B, ? extends BlockItem> item)
+    public static <B extends Block> Supplier<B> registerCustomBlockItem(String name, Supplier<B> block, BiFunction<B, Item.Properties, ? extends BlockItem> item)
     {
-        final DeferredBlock<B> registered = BLOCKS.register(name, block);
+        final B registered = registerBlock(name, block);
+        registerItem(name, item.apply(registered, new Item.Properties().useBlockDescriptionPrefix().setId(itemKey(name))));
+        return () -> registered;
+    }
 
-        // inline of ITEMS.registerSimpleBlockItem(registered);
-        ITEMS.register(registered.unwrapKey().orElseThrow().location().getPath(), key -> item.apply(registered.value()));
+    /**
+     * Builds and registers one block. The pending {@link ResourceKey} is published to {@link BlockIdContext}
+     * around the factory call so that the {@code BlockBehaviour.Properties} the block builds inside its own
+     * constructor gets its mandatory id — see {@link BlockIdContext} for the full story.
+     */
+    private static <B extends Block> B registerBlock(final String name, final Supplier<B> factory)
+    {
+        final ResourceKey<Block> key = blockKey(name);
+        final B block;
+        BlockIdContext.set(key);
+        try
+        {
+            block = factory.get();
+        }
+        finally
+        {
+            BlockIdContext.clear();
+        }
 
-        return registered;
+        Registry.register(BuiltInRegistries.BLOCK, key, block);
+        BLOCKS.add(block);
+        return block;
+    }
+
+    private static <I extends Item> I registerItem(final String name, final I item)
+    {
+        Registry.register(BuiltInRegistries.ITEM, itemKey(name), item);
+        ITEMS.add(item);
+        return item;
     }
 
     @Override
@@ -370,17 +420,16 @@ public final class ModBlocks implements IModBlocks {
     }
 
     public static Block[] getMateriallyTexturableBlocks() {
-        return BLOCKS.getRegistry()
-                .get()
-                .stream()
+        return BLOCKS.stream()
                 .filter(IMateriallyTexturedBlock.class::isInstance)
                 .toArray(Block[]::new);
     }
 
     public static Item[] getMateriallyTexturableItems() {
         return Arrays.stream(getMateriallyTexturableBlocks())
-                .map(block -> BLOCKS.getRegistry().get().getKey(block))
-                .map(name -> ITEMS.getRegistry().get().get(name))
+                .map(BuiltInRegistries.BLOCK::getKey)
+                .map(BuiltInRegistries.ITEM::getValue)
+                .filter(Objects::nonNull)
                 .toArray(Item[]::new);
     }
 }

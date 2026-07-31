@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "domum_ornamentum",
+  "version": "${version}",
+
+  "name": "Domum Ornamentum",
+  "description": "Decorative building blocks: timber frames, shingles, paper walls, bricks and materially textured variants of the vanilla shapes.",
+  "authors": [
+    "LDT Team"
+  ],
+  "contact": {
+    "homepage": "https://www.curseforge.com/minecraft/mc-mods/domum-ornamentum",
+    "sources": "https://github.com/ldtteam/Domum-Ornamentum",
+    "issues": "https://github.com/ldtteam/Domum-Ornamentum/issues"
+  },
+
+  "license": "GPL-3.0-only",
+
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.ldtteam.domumornamentum.DomumOrnamentum"
+    ],
+    "client": [
+      "com.ldtteam.domumornamentum.DomumOrnamentumClient"
+    ],
+    "fabric-datagen": [
+      "com.ldtteam.domumornamentum.datagen.DomumOrnamentumDataGenerator"
+    ]
+  },
+  "mixins": [
+    "domum_ornamentum.mixins.json"
+  ],
+
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "fabric-api": "*",
+    "minecraft": ">=26.2 <26.3",
+    "java": ">=25"
+  }
+}

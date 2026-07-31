@@ -28,13 +28,15 @@
 
 | # | Файл:строка | Что деградировало | Почему | Что видно в игре | Как чинить | Приоритет |
 |---|---|---|---|---|---|---|
-| _пусто_ | | | | | | |
+| 1 | `src/main/java/…/block/ModCreativeTabs.java:60,72` | Явный порядок вкладок: `EXTRA_BLOCKS` шёл сразу за `GENERAL`, `FLOATING_CARPETS` — за `EXTRA_BLOCKS` | `CreativeModeTab.Builder#withTabsBefore` в 26.2 не существует — билдер целиком перечислен в `/opt/mc-src/net/minecraft/world/item/CreativeModeTab.java:120-192`, метода там нет. Порядок модовых вкладок теперь определяет `fabric-creative-tab-api-v1` (`net/fabricmc/fabric/mixin/creativetab/CreativeModeTabsMixin`), дописывая их после ванильных | Три вкладки DO присутствуют, но их взаимный порядок задан порядком регистрации, а не явным `withTabsBefore`. Фактически порядок совпадает (регистрируются в том же порядке) — расхождение видно только если другой мод вклинится между ними | Если порядок понадобится жёстко: смотреть `CreativeModeTab.Builder#type`/`Row`+`column` (`CreativeModeTab.builder(Row, int)`), либо ждать API упорядочивания во fabric-creative-tab-api | 🟢 |
 
 ## Не проверено (и почему)
 
 | Область | Что именно не проверено | Причина |
 |---|---|---|
 | `client/**` целиком | Модели, перетекстурирование, рендер превью, экран станка, цветовые хендлеры | В контейнере нет дисплея. `runServer` клиентский код не исполняет. Установлена только чистая компиляция |
+| Миксин `BlockBehaviourPropertiesMixin` | Что `@Inject(method="<init>")` в `BlockBehaviour$Properties` реально применяется и что id проставляется до конструктора `BlockBehaviour` | Проверяется только запуском (`runServer`): на компиляции миксин не исполняется. Симптом провала однозначный — `NullPointerException: Block id not set` на первом же блоке DO при инициализации мода |
+| `assets/domum_ornamentum/items/**` | Файлов item-model-definition (`{"model":{"type":"minecraft:model","model":…}}`, обязательны с 1.21.4) в ресурсах **нет ни одного** — их не было и в оракуле `26.1/src/datagen/generated` | Требует решения агентов C (формат) и D (генерация). На сервере невидимо, в клиенте предметы DO рискуют отрисоваться «отсутствующей моделью» |
 
 ## Расхождения датагена с оракулом
 

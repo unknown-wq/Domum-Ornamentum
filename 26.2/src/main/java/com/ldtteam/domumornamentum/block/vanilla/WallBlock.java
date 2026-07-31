@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.level.material.MapColor;
@@ -46,11 +47,14 @@ public class WallBlock extends AbstractBlockWall<WallBlock> implements IMaterial
                                                                                .add(new SimpleRetexturableComponent(Identifier.withDefaultNamespace("block/oak_planks"), ModTags.WALL_MATERIALS, OAK_PLANKS))
                                                                                .build();
 
+    // 26.2: the NORTH_WALL/EAST_WALL/... aliases on WallBlock are gone; the properties are named
+    // NORTH/EAST/SOUTH/WEST there and still live in BlockStateProperties
+    // (/opt/mc-src/net/minecraft/world/level/block/WallBlock.java:36-39).
     public static ImmutableMap<Direction, EnumProperty<WallSide>> PROPERTIES = ImmutableMap.of(
-            Direction.NORTH, WallBlock.NORTH_WALL,
-            Direction.EAST, WallBlock.EAST_WALL,
-            Direction.SOUTH, WallBlock.SOUTH_WALL,
-            Direction.WEST, WallBlock.WEST_WALL
+            Direction.NORTH, BlockStateProperties.NORTH_WALL,
+            Direction.EAST, BlockStateProperties.EAST_WALL,
+            Direction.SOUTH, BlockStateProperties.SOUTH_WALL,
+            Direction.WEST, BlockStateProperties.WEST_WALL
     );
 
     private final List<ItemStack> fillItemGroupCache = Lists.newArrayList();
@@ -78,7 +82,7 @@ public class WallBlock extends AbstractBlockWall<WallBlock> implements IMaterial
     }
 
     @Override
-    public ItemStack getCloneItemStack(final BlockState state, final HitResult target, final LevelReader world, final BlockPos pos, final Player player)
+    public ItemStack getCloneItemStack(final LevelReader world, final BlockPos pos, final BlockState state, final boolean includeData)
     {
         return BlockUtils.getMaterializedItemStack(world.getBlockEntity(pos), world.registryAccess());
     }
@@ -89,20 +93,28 @@ public class WallBlock extends AbstractBlockWall<WallBlock> implements IMaterial
         new ArchitectsCutterRecipeBuilder(this, RecipeCategory.DECORATIONS).save(recipeOutput);
     }
 
-    @Override
-    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
-        return getDOExplosionResistance(super::getExplosionResistance, state, level, pos, explosion);
-    }
+    // TODO(port-26.2): DISABLED — per-material explosion resistance. NeoForge's
+    //   Block#getExplosionResistance(BlockState, BlockGetter, BlockPos, Explosion) does not exist in
+    //   vanilla 26.2 (only Block#getExplosionResistance(), /opt/mc-src/.../block/Block.java:445) and
+    //   Fabric has no hook for it, so the resistance of the skin block can no longer be applied.
+    // @Override
+    // public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
+    //     return getDOExplosionResistance(super::getExplosionResistance, state, level, pos, explosion);
+    // }
 
     @Override
     public float getDestroyProgress(@NotNull BlockState state, @NotNull Player player, @NotNull BlockGetter level, @NotNull BlockPos pos) {
         return getDODestroyProgress(super::getDestroyProgress, state, player, level, pos);
     }
 
-    @Override
-    public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
-        return getDOSoundType(super::getSoundType, state, level, pos, entity);
-    }
+    // TODO(port-26.2): DISABLED — per-material sound type. NeoForge's
+    //   Block#getSoundType(BlockState, LevelReader, BlockPos, Entity) does not exist in vanilla 26.2
+    //   (only BlockBehaviour#getSoundType(BlockState), /opt/mc-src/.../BlockBehaviour.java:404, which
+    //   has no position to read the block entity from) and Fabric has no hook for it.
+    // @Override
+    // public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
+    //     return getDOSoundType(super::getSoundType, state, level, pos, entity);
+    // }
 
     @Override
     public IMateriallyTexturedBlockComponent getMainComponent() {

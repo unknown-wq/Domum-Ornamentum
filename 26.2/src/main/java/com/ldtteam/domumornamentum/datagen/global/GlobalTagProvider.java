@@ -1,31 +1,20 @@
 package com.ldtteam.domumornamentum.datagen.global;
 
+import com.ldtteam.domumornamentum.datagen.utils.IBlockTagSubProvider;
 import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.tag.ModTags;
-import com.ldtteam.domumornamentum.util.Constants;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.common.data.BlockTagsProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.concurrent.CompletableFuture;
-
-public class GlobalTagProvider extends BlockTagsProvider
+public class GlobalTagProvider implements IBlockTagSubProvider
 {
-    public GlobalTagProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, @Nullable ExistingFileHelper existingFileHelper) {
-        super(output, lookupProvider, Constants.MOD_ID, existingFileHelper);
-    }
 
-    @SuppressWarnings("unchecked")
     @Override
-    protected void addTags(HolderLookup.@NotNull Provider provider) {
-        this.tag(ModTags.CONCRETE)
+    public void addTags(final Sink sink) {
+        sink.tag(ModTags.CONCRETE)
           .add(
             Blocks.BLACK_CONCRETE,
             Blocks.CYAN_CONCRETE,
@@ -44,7 +33,7 @@ public class GlobalTagProvider extends BlockTagsProvider
             Blocks.WHITE_CONCRETE,
             Blocks.YELLOW_CONCRETE);
 
-        this.tag(ModTags.GLACED_TERRACOTTA).add(
+        sink.tag(ModTags.GLACED_TERRACOTTA).add(
             Blocks.WHITE_GLAZED_TERRACOTTA,
             Blocks.ORANGE_GLAZED_TERRACOTTA,
             Blocks.MAGENTA_GLAZED_TERRACOTTA,
@@ -62,7 +51,7 @@ public class GlobalTagProvider extends BlockTagsProvider
             Blocks.RED_GLAZED_TERRACOTTA,
             Blocks.BLACK_GLAZED_TERRACOTTA);
 
-        this.tag(ModTags.COPPER).add(
+        sink.tag(ModTags.COPPER).add(
             Blocks.COPPER_BLOCK,
             Blocks.WAXED_COPPER_BLOCK,
             Blocks.EXPOSED_COPPER,
@@ -96,7 +85,7 @@ public class GlobalTagProvider extends BlockTagsProvider
             Blocks.OXIDIZED_COPPER_GRATE,
             Blocks.WAXED_OXIDIZED_COPPER_GRATE);
 
-        this.tag(ModTags.GLOBAL_DEFAULT).add(
+        sink.tag(ModTags.GLOBAL_DEFAULT).add(
             Blocks.MOSS_BLOCK,
             Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS,
             Blocks.CHISELED_POLISHED_BLACKSTONE,
@@ -182,42 +171,42 @@ public class GlobalTagProvider extends BlockTagsProvider
         )
           .addTags(
             ModTags.EXTRA_BLOCKS,
-            Tags.Blocks.END_STONES,
+            ConventionalBlockTags.END_STONES,
             ModTags.BRICKS,
             ModTags.CONCRETE,
             ModTags.COPPER,
             BlockTags.TERRACOTTA,
             BlockTags.WOOL,
-            Tags.Blocks.STORAGE_BLOCKS,
-            Tags.Blocks.GLASS_BLOCKS,
+            ConventionalBlockTags.STORAGE_BLOCKS,
+            ConventionalBlockTags.GLASS_BLOCKS,
             BlockTags.LOGS,
             BlockTags.WART_BLOCKS,
-            Tags.Blocks.STONES,
-            Tags.Blocks.COBBLESTONES,
-            Tags.Blocks.OBSIDIANS,
+            ConventionalBlockTags.STONES,
+            ConventionalBlockTags.COBBLESTONES,
+            ConventionalBlockTags.OBSIDIANS,
             BlockTags.STONE_BRICKS,
             BlockTags.BASE_STONE_NETHER
           );
 
-        this.tag(BlockTags.MINEABLE_WITH_AXE)
+        sink.tag(BlockTags.MINEABLE_WITH_AXE)
           .add(ModBlocks.getInstance().getArchitectsCutter(),
             ModBlocks.getInstance().getLayingBarrel(),
             ModBlocks.getInstance().getStandingBarrel());
 
-        this.tag(BlockTags.MINEABLE_WITH_PICKAXE)
+        sink.tag(BlockTags.MINEABLE_WITH_PICKAXE)
           .add(ModBlocks.getInstance().getBricks().toArray(new Block[0]));
 
-        ModBlocks.getInstance().getExtraTopBlocks().forEach(extraBlock -> this.tag(extraBlock.getType().getCategory().getMineableTag()).add(extraBlock));
+        ModBlocks.getInstance().getExtraTopBlocks().forEach(extraBlock -> sink.tag(extraBlock.getType().getCategory().getMineableTag()).add(extraBlock));
 
-        this.tag(BlockTags.DOORS)
+        sink.tag(BlockTags.DOORS)
           .add(ModBlocks.getInstance().getDoor())
           .add(ModBlocks.getInstance().getFancyDoor());
 
-        this.tag(BlockTags.WOODEN_DOORS)
+        sink.tag(BlockTags.WOODEN_DOORS)
           .add(ModBlocks.getInstance().getDoor())
           .add(ModBlocks.getInstance().getFancyDoor());
 
-        this.tag(BlockTags.STAIRS)
+        sink.tag(BlockTags.STAIRS)
           .add(ModBlocks.getInstance().getStair())
           .add(ModBlocks.getInstance().getAllBrickStairBlocks().toArray(new Block[0]));
     }

@@ -100,11 +100,15 @@ public record MaterialTextureData(Map<Identifier, Block> getTexturedComponents)
         if (nbt == null || nbt.isEmpty())
             return EMPTY;
 
+        // 26.2: CompoundTag#getAllKeys -> keySet(), getString(String) -> Optional<String>,
+        // Registry#get(Identifier) -> Optional<Holder.Reference<T>> (the direct value lookup is getValue).
+        // Verified in /opt/mc-src/net/minecraft/nbt/CompoundTag.java:193,331 and
+        // /opt/mc-src/net/minecraft/core/Registry.java:65,133.
         final Builder newData = new Builder();
-        nbt.getAllKeys().forEach(key -> {
-            final Identifier name = Identifier.parse(nbt.getString(key));
-                newData.setComponent(Identifier.parse(key), BuiltInRegistries.BLOCK.get(name));
-        });
+        nbt.keySet().forEach(key -> nbt.getString(key)
+            .map(Identifier::parse)
+            .map(BuiltInRegistries.BLOCK::getValue)
+            .ifPresent(block -> newData.setComponent(Identifier.parse(key), block)));
         return newData.build();
     }
 

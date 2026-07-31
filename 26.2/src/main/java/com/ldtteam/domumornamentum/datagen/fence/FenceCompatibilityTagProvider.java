@@ -1,32 +1,22 @@
 package com.ldtteam.domumornamentum.datagen.fence;
 
+import com.ldtteam.domumornamentum.datagen.utils.IBlockTagSubProvider;
 import com.ldtteam.domumornamentum.block.ModBlocks;
-import com.ldtteam.domumornamentum.util.Constants;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
-import net.neoforged.neoforge.common.data.BlockTagsProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.concurrent.CompletableFuture;
-
-public class FenceCompatibilityTagProvider extends BlockTagsProvider
+public class FenceCompatibilityTagProvider implements IBlockTagSubProvider
 {
-    public FenceCompatibilityTagProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, @Nullable ExistingFileHelper existingFileHelper) {
-        super(output, lookupProvider, Constants.MOD_ID, existingFileHelper);
-    }
 
     @Override
-    protected void addTags(HolderLookup.@NotNull Provider provider) {
+    public void addTags(final Sink sink) {
 
-        this.tag(BlockTags.FENCES)
+        sink.tag(BlockTags.FENCES)
           .add(
             ModBlocks.getInstance().getFence()
           );
 
-        this.tag(BlockTags.WOODEN_FENCES)
+        sink.tag(BlockTags.WOODEN_FENCES)
           .add(
             ModBlocks.getInstance().getFence()
           );

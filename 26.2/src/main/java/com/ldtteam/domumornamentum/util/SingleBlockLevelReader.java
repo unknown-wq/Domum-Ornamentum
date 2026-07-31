@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.LevelReader;
@@ -154,14 +155,29 @@ public class SingleBlockLevelReader extends SingleBlockBlockReader implements Le
         return this.reader.enabledFeatures();
     }
 
+    /**
+     * 26.2: environment/dimension driven values moved behind {@code LevelReader#environmentAttributes()}.
+     */
     @Override
-    public float getShade(@NotNull final Direction p_230487_1_, final boolean p_230487_2_)
+    public @NotNull EnvironmentAttributeReader environmentAttributes()
     {
         if (this.reader == null)
-            return 0;
+            return EnvironmentAttributeReader.EMPTY;
 
-        return this.reader.getShade(p_230487_1_, p_230487_2_);
+        return this.reader.environmentAttributes();
     }
+
+    // TODO(port-26.2): DISABLED — LevelReader#getShade(Direction, boolean) no longer exists in 26.2
+    //                  (block shading moved into the client-side BlockModelLighter). Nothing in the
+    //                  mod called it through this reader.
+    // @Override
+    // public float getShade(@NotNull final Direction p_230487_1_, final boolean p_230487_2_)
+    // {
+    //     if (this.reader == null)
+    //         return 0;
+    //
+    //     return this.reader.getShade(p_230487_1_, p_230487_2_);
+    // }
 
     @NotNull
     @Override

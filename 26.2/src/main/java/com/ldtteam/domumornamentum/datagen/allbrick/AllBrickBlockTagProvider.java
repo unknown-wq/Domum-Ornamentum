@@ -1,29 +1,19 @@
 package com.ldtteam.domumornamentum.datagen.allbrick;
 
+import com.ldtteam.domumornamentum.datagen.utils.IBlockTagSubProvider;
 import com.ldtteam.domumornamentum.tag.ModTags;
-import com.ldtteam.domumornamentum.util.Constants;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.common.data.BlockTagsProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.concurrent.CompletableFuture;
-
-public class AllBrickBlockTagProvider extends BlockTagsProvider
+public class AllBrickBlockTagProvider implements IBlockTagSubProvider
 {
-    public AllBrickBlockTagProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, @Nullable ExistingFileHelper existingFileHelper) {
-        super(output, lookupProvider, Constants.MOD_ID, existingFileHelper);
-    }
 
     @Override
-    protected void addTags(HolderLookup.@NotNull Provider provider) {
+    public void addTags(final Sink sink) {
 
-        this.tag(ModTags.ALL_BRICK_MATERIALS).add(
+        sink.tag(ModTags.ALL_BRICK_MATERIALS).add(
             Blocks.MOSS_BLOCK,
             Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS,
             Blocks.CHISELED_POLISHED_BLACKSTONE,
@@ -92,18 +82,18 @@ public class AllBrickBlockTagProvider extends BlockTagsProvider
           )
           .addTags(
             ModTags.EXTRA_BLOCKS,
-            Tags.Blocks.END_STONES,
+            ConventionalBlockTags.END_STONES,
             ModTags.BRICKS,
             ModTags.CONCRETE,
             BlockTags.TERRACOTTA,
             ModTags.COPPER,
             BlockTags.WOOL,
-            Tags.Blocks.STORAGE_BLOCKS,
+            ConventionalBlockTags.STORAGE_BLOCKS,
             BlockTags.LOGS,
             BlockTags.WART_BLOCKS,
-            Tags.Blocks.STONES,
-            Tags.Blocks.COBBLESTONES,
-            Tags.Blocks.OBSIDIANS,
+            ConventionalBlockTags.STONES,
+            ConventionalBlockTags.COBBLESTONES,
+            ConventionalBlockTags.OBSIDIANS,
             BlockTags.STONE_BRICKS,
             BlockTags.BASE_STONE_NETHER
           );

@@ -1,163 +1,136 @@
 package com.ldtteam.domumornamentum.client.model.utils;
 
-import com.ldtteam.domumornamentum.util.SingleBlockLevelReader;
+import com.ldtteam.domumornamentum.client.color.MateriallyTexturedBlockBlockColor;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.CropBlock;
-import net.minecraft.world.level.block.DirtPathBlock;
-import net.minecraft.world.level.block.FarmBlock;
-import net.minecraft.world.level.block.FireBlock;
-import net.minecraft.world.level.block.FlowerPotBlock;
-import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.client.model.IQuadTransformer;
-import net.neoforged.neoforge.client.model.QuadTransformers;
-import net.neoforged.neoforge.fluids.FluidStack;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
-public class ModelSpriteQuadTransformer implements IQuadTransformer
+/**
+ * Re-textures a single quad that has already been loaded into a {@link QuadEmitter}.
+ *
+ * <h2>How this used to work, and why it changed</h2>
+ * On NeoForge this class implemented {@code IQuadTransformer} and edited the raw {@code int[]} vertex data of
+ * a {@code BakedQuad} in place ({@code quad.sprite = ...}, {@code quad.getVertices()[offset] = ...}). Neither
+ * exists in 26.2:
+ * <ul>
+ *   <li>{@code BakedQuad} is an immutable {@code record} with {@code Vector3fc position0..3} and four
+ *       {@code long packedUV} fields - no {@code int[]} and no mutable sprite field
+ *       ({@code /opt/mc-src/net/minecraft/client/resources/model/geometry/BakedQuad.java}).</li>
+ *   <li>{@code IQuadTransformer} / {@code QuadTransformers} are NeoForge classes with no Fabric analogue.</li>
+ * </ul>
+ * The Fabric Rendering API replacement is the {@code QuadEmitter}: quads are loaded with
+ * {@link QuadEmitter#fromBakedQuad}, mutated through the {@code MutableQuadView} setters and pushed with
+ * {@link QuadEmitter#emit()}.
+ *
+ * <h2>The UV round trip</h2>
+ * {@code fromBakedQuad} leaves the UVs in <em>atlas</em> space (already interpolated into the source sprite).
+ * To move them onto another sprite we normalise them back into the source sprite's 0..1 box and then let
+ * {@link MutableQuadView#materialBake} interpolate them into the replacement sprite. The
+ * {@link MutableQuadView#BAKE_NORMALIZED} flag is mandatory: without it {@code materialBake} assumes the UVs
+ * are in vanilla 0..16 element space and divides them by 16 first (verified in
+ * {@code net.fabricmc.fabric.impl.client.renderer.QuadSpriteBaker#bakeSprite}).
+ * {@code materialBake} also updates the quad's atlas, animation flag, chunk layer and item render type from
+ * the new sprite, which is what replaces the old {@code ChunkRenderTypeSet} bookkeeping.
+ */
+public final class ModelSpriteQuadTransformer
 {
-    public static IQuadTransformer create(final ModelSpriteQuadTransformerData target) {
-        return new ModelSpriteQuadTransformer(target);
+    private ModelSpriteQuadTransformer()
+    {
+        throw new IllegalStateException("Can not instantiate an instance of: ModelSpriteQuadTransformer. This is a utility class");
     }
 
-    private final ModelSpriteQuadTransformerData target;
-
-    private ModelSpriteQuadTransformer(
-      final ModelSpriteQuadTransformerData target
-    )
+    /**
+     * Rewrites the quad currently held by {@code emitter} so that it uses the replacement sprite instead of
+     * {@code sourceSprite}, and applies the replacement block's tint to the vertex colours.
+     *
+     * @param emitter      the emitter, already primed via {@link QuadEmitter#fromBakedQuad}
+     * @param sourceQuad   the quad the emitter was primed from (needed for its original sprite and tint index)
+     * @param replacement  the resolved replacement
+     * @param hostState    the Domum Ornamentum block state being rendered
+     * @param level        render view, may be {@code null} when rendering outside of a level
+     * @param pos          block position, may be {@code null} when rendering outside of a level
+     */
+    public static void retexture(
+      final QuadEmitter emitter,
+      final BakedQuad sourceQuad,
+      final ModelSpriteQuadTransformerData replacement,
+      final BlockState hostState,
+      final @Nullable BlockAndTintGetter level,
+      final @Nullable BlockPos pos)
     {
-        this.target = target;
-    }
+        final TextureAtlasSprite sourceSprite = sourceQuad.materialInfo().sprite();
 
-    @Override
-    public void processInPlace(final BakedQuad quad)
-    {
-        final float minU = quad.getSprite().getU0();
-        final float uDelta = quad.getSprite().getU1() - minU;
+        final float minU = sourceSprite.getU0();
+        final float uDelta = sourceSprite.getU1() - minU;
+        final float minV = sourceSprite.getV0();
+        final float vDelta = sourceSprite.getV1() - minV;
 
-        final float minV = quad.getSprite().getV0();
-        final float vDelta = quad.getSprite().getV1() - minV;
-        
-        quad.sprite = target.quad().sprite;
+        // Degenerate sprite: nothing sane to remap onto, leave the quad as it is.
+        if (uDelta == 0.0F || vDelta == 0.0F)
+        {
+            return;
+        }
 
         for (int vertexIndex = 0; vertexIndex < 4; vertexIndex++)
         {
-            final float[] uv = new float[2];
-            int offset = vertexIndex * STRIDE + UV0;
-            uv[0] = Float.intBitsToFloat(quad.getVertices()[offset]);
-            uv[1] = Float.intBitsToFloat(quad.getVertices()[offset + 1]);
-
-            final float u = ( uv[0] - minU ) / uDelta;
-            final float v = ( uv[1] - minV ) / vDelta;
-
-            final float newU = this.target.quad().sprite.getU(u);
-            final float newV = this.target.quad().sprite.getV(v);
-
-            quad.getVertices()[offset] = Float.floatToRawIntBits(newU);
-            quad.getVertices()[offset + 1] = Float.floatToRawIntBits(newV);
+            final float u = (emitter.u(vertexIndex) - minU) / uDelta;
+            final float v = (emitter.v(vertexIndex) - minV) / vDelta;
+            emitter.uv(vertexIndex, u, v);
         }
 
-        int color = getColorFor(target.state());
-        int tint = target.quad().tintIndex;
+        emitter.materialBake(replacement.material(), MutableQuadView.BAKE_NORMALIZED);
 
-        color = tint != -1 ? color : 0xffffffff;
-
-        if (0x00 <= tint && tint <= 0xff) {
-            color = 0xffffffff;
-            tint = (Block.getId(target.state()) << 8) | tint;
-        } else {
-            tint = -1;
-        }
-
-        if (color != -1) {
-            QuadTransformers.applyingColor(color).processInPlace(quad);
-        }
-
-        if (tint != -1) {
-            quad.tintIndex = tint;
-        }
-    }
-
-    private int getColorFor(final BlockState state) {
-        int out;
-        final Fluid fluid = state.getFluidState().getType();
-        if (fluid != Fluids.EMPTY) {
-            out = IClientFluidTypeExtensions.of(fluid).getTintColor(new FluidStack(fluid, 1));
-        } else {
-            final ItemStack target = getItemStackFromBlockState(state);
-
-            if (target.isEmpty()) {
-                out = 0xffffff;
-            } else {
-                out = Minecraft.getInstance().getItemColors().getColor(target, 0);
-            }
-        }
-
-        return out;
-    }
-    
-    private static ItemStack getItemStackFromBlockState(BlockState state) {
-        if (state.getBlock() instanceof LiquidBlock)
+        // The NeoForge build encoded "which block state should tint me" into the quad's tint index
+        // ((Block.getId(state) << 8) | tintIndex) and unpacked it again inside a BlockColor/ItemColor
+        // handler. That trick is impossible in 26.2: BlockColors is now a per-block List<BlockTintSource>
+        // and the tint index is a plain index into that list, bounds-checked by
+        // BlockColors#getTintSource (/opt/mc-src/net/minecraft/client/color/block/BlockColors.java).
+        // Since we already have the level and position here, we resolve the tint ourselves and bake it
+        // straight into the vertex colours, then clear the tint index so nothing tints us twice.
+        if (sourceQuad.materialInfo().isTinted())
         {
-            return new ItemStack(state.getFluidState().getType().getBucket());
+            final int tint = MateriallyTexturedBlockBlockColor.getColor(
+              hostState, replacement.state(), sourceQuad.materialInfo().tintIndex(), level, pos);
+            emitter.multiplyColor(tint);
         }
 
-        final Item item = getItem(state);
-        if (item != Items.AIR && item != null)
-        {
-            return new ItemStack(item, 1);
-        }
-
-        return new ItemStack(state.getBlock(), 1);
+        emitter.tintIndex(-1);
     }
 
-    private static Item getItem(@NotNull final BlockState state)
+    /**
+     * Resolves the colour multiplier a given replacement block state contributes for the given tint layer.
+     *
+     * @return an opaque ARGB colour, {@code -1} (white) when the block has no tint source for this layer
+     */
+    public static int resolveTint(
+      final BlockState replacementState,
+      final int layer,
+      final @Nullable BlockAndTintGetter level,
+      final @Nullable BlockPos pos)
     {
-        final Block block = state.getBlock();
-        if (block.equals(Blocks.LAVA))
+        if (layer < 0)
         {
-            return Items.LAVA_BUCKET;
+            return -1;
         }
-        else if (block instanceof CropBlock)
-        {
-            final ItemStack stack = block.getCloneItemStack(new SingleBlockLevelReader(state), BlockPos.ZERO, state);
-            if (!stack.isEmpty())
-            {
-                return stack.getItem();
-            }
 
-            return Items.WHEAT_SEEDS;
-        }
-        // oh no...
-        else if (block instanceof FarmBlock || block instanceof DirtPathBlock)
+        final BlockTintSource source = Minecraft.getInstance().getBlockColors().getTintSource(replacementState, layer);
+        if (source == null)
         {
-            return Blocks.DIRT.asItem();
+            return -1;
         }
-        else if (block instanceof FireBlock)
+
+        if (level == null || pos == null)
         {
-            return Items.FLINT_AND_STEEL;
+            return source.color(replacementState) | 0xFF000000;
         }
-        else if (block instanceof FlowerPotBlock)
-        {
-            return Items.FLOWER_POT;
-        }
-        else if (block == Blocks.BAMBOO_SAPLING)
-        {
-            return Items.BAMBOO;
-        }
-        else
-        {
-            return block.asItem();
-        }
+
+        return source.colorInWorld(replacementState, level, pos) | 0xFF000000;
     }
 }

@@ -10,11 +10,10 @@ import com.ldtteam.domumornamentum.block.vanilla.DoorBlock;
 import com.ldtteam.domumornamentum.block.vanilla.TrapdoorBlock;
 import com.ldtteam.domumornamentum.component.ModDataComponents;
 import com.ldtteam.domumornamentum.shingles.ShingleHeightType;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.loot.BlockLootSubProvider;
-import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -29,21 +28,32 @@ import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
-import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
 
 /**
- * LootTables for {@link IMateriallyTexturedBlock}s
+ * LootTables for {@link IMateriallyTexturedBlock}s.
+ *
+ * <p>Port note (26.2 / Fabric): NeoForge's {@code LootTableProvider} + {@code SubProviderEntry} pair is replaced by
+ * {@link FabricBlockLootSubProvider}, which is itself a {@code DataProvider}. Two further 26.2 changes matter:</p>
+ * <ul>
+ *   <li>{@code BlockLootSubProvider#getKnownBlocks()} no longer exists — vanilla now walks the whole block registry
+ *       and demands a table for every block ({@code /opt/mc-src/net/minecraft/data/loot/BlockLootSubProvider.java:839}).
+ *       Fabric's subclass replaces that walk with a mod-namespace filter that only reports missing tables when strict
+ *       validation is switched on, so the override was dropped.</li>
+ *   <li>The constructor is {@code (FabricPackOutput, CompletableFuture<HolderLookup.Provider>)} instead of
+ *       {@code (Set<Item>, FeatureFlagSet, HolderLookup.Provider)}.</li>
+ * </ul>
  */
-public class MaterialLootTableProvider extends BlockLootSubProvider
+public class MaterialLootTableProvider extends FabricBlockLootSubProvider
 {
-    public MaterialLootTableProvider(final HolderLookup.Provider registries)
+    public MaterialLootTableProvider(final FabricPackOutput output, final CompletableFuture<HolderLookup.Provider> registries)
     {
-        super(Set.of(), FeatureFlags.REGISTRY.allFlags(), registries);
+        super(output, registries);
     }
 
     @Override
-    protected void generate()
+    public void generate()
     {
         dropDoorMateriallyWithProp(ModBlocks.getInstance().getDoor(), DoorBlock.TYPE);
         dropDoorMateriallyWithProp(ModBlocks.getInstance().getFancyDoor(), FancyDoorBlock.TYPE);
@@ -71,12 +81,6 @@ public class MaterialLootTableProvider extends BlockLootSubProvider
         ModBlocks.getInstance().getPillars().forEach(this::dropSelfMaterially);
         ModBlocks.getInstance().getTimberFrames().forEach(this::dropSelfMaterially);
         dropSelfMaterially(ModBlocks.getInstance().getDynamicTimberFrame());
-    }
-
-    @Override
-    protected Iterable<Block> getKnownBlocks()
-    {
-        return BuiltInRegistries.BLOCK.stream().filter(IMateriallyTexturedBlock.class::isInstance).toList();
     }
 
     /**
@@ -129,5 +133,11 @@ public class MaterialLootTableProvider extends BlockLootSubProvider
             item -> item.apply(SetItemCountFunction.setCount(ConstantValue.exactly(2.0F))
                 .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
                     .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(SlabBlock.TYPE, SlabType.DOUBLE)))));
+    }
+
+    @Override
+    public String getName()
+    {
+        return "Materially Textured Block Loot Tables";
     }
 }

@@ -1,29 +1,18 @@
 package com.ldtteam.domumornamentum.datagen.stair;
 
+import com.ldtteam.domumornamentum.datagen.utils.IBlockTagSubProvider;
 import com.ldtteam.domumornamentum.tag.ModTags;
-import com.ldtteam.domumornamentum.util.Constants;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.common.data.BlockTagsProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.concurrent.CompletableFuture;
-
-public class StairsComponentTagProvider extends BlockTagsProvider
+public class StairsComponentTagProvider implements IBlockTagSubProvider
 {
-    public StairsComponentTagProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, @Nullable ExistingFileHelper existingFileHelper) {
-        super(output, lookupProvider, Constants.MOD_ID, existingFileHelper);
-    }
 
-    @SuppressWarnings("unchecked")
     @Override
-    protected void addTags(HolderLookup.@NotNull Provider provider) {
-        this.tag(ModTags.STAIRS_MATERIALS)
+    public void addTags(final Sink sink) {
+        sink.tag(ModTags.STAIRS_MATERIALS)
           .add(
             Blocks.BLACKSTONE,
             Blocks.GILDED_BLACKSTONE,
@@ -69,8 +58,8 @@ public class StairsComponentTagProvider extends BlockTagsProvider
             BlockTags.DIRT,
             BlockTags.WOOL,
             BlockTags.LEAVES,
-            Tags.Blocks.STORAGE_BLOCKS,
-            Tags.Blocks.GLASS_BLOCKS,
+            ConventionalBlockTags.STORAGE_BLOCKS,
+            ConventionalBlockTags.GLASS_BLOCKS,
             BlockTags.LOGS,
             BlockTags.CORAL_BLOCKS,
             BlockTags.WART_BLOCKS

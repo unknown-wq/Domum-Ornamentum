@@ -1,6 +1,6 @@
 package com.ldtteam.domumornamentum.datagen.global;
 
-import com.ldtteam.data.LanguageProvider;
+import com.ldtteam.domumornamentum.datagen.LanguageProvider;
 import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.datagen.allbrick.AllBrickLangEntryProvider;
 import com.ldtteam.domumornamentum.datagen.bricks.BrickLangEntryProvider;
@@ -25,16 +25,17 @@ import com.ldtteam.domumornamentum.datagen.trapdoor.fancy.FancyTrapdoorsLangEntr
 import com.ldtteam.domumornamentum.datagen.wall.paper.PaperwallLangEntryProvider;
 import com.ldtteam.domumornamentum.datagen.wall.vanilla.WallLangEntryProvider;
 import com.ldtteam.domumornamentum.util.Constants;
-import net.minecraft.data.DataGenerator;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.minecraft.core.HolderLookup;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import net.minecraft.world.level.block.Blocks;
+import java.util.concurrent.CompletableFuture;
 
 public class GlobalLanguageProvider extends LanguageProvider
 {
-    public GlobalLanguageProvider(DataGenerator gen) {
-        super(gen, Constants.MOD_ID, Constants.DEFAULT_LANG, List.of(
+    public GlobalLanguageProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registryLookup) {
+        super(output, Constants.DEFAULT_LANG, registryLookup, List.of(
                 new BrickLangEntryProvider(),
                 new DoorsLangEntryProvider(),
                 new FancyDoorsLangEntryProvider(),

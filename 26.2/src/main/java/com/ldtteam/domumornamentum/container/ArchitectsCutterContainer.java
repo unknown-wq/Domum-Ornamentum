@@ -133,7 +133,8 @@ public class ArchitectsCutterContainer extends AbstractContainerMenu
             }
 
             public void onTake(@NotNull Player thePlayer, @NotNull ItemStack stack) {
-                stack.onCraftedBy(thePlayer.level(), thePlayer, stack.getCount());
+                // 26.2: ItemStack#onCraftedBy lost its Level parameter (ItemStack.java:721).
+                stack.onCraftedBy(thePlayer, stack.getCount());
                 boolean anyEmpty = false;
                 List<Slot> inventorySlots = ArchitectsCutterContainer.this.inputInventorySlots;
                 ArchitectsCutterContainer.this.inventory.awardUsedRecipes(thePlayer, inventorySlots.stream().map(slot -> slot.getItem()).collect(Collectors.toList()));
@@ -251,8 +252,19 @@ public class ArchitectsCutterContainer extends AbstractContainerMenu
         this.recipes.clear();
         this.outputInventorySlot.set(ItemStack.EMPTY);
         if (!stacks.stream().allMatch(ItemStack::isEmpty)) {
-            this.recipes = this.world.getRecipeManager().getRecipesFor(ModRecipeTypes.ARCHITECTS_CUTTER.get(), new ArchitectsCutterRecipeInput(inventoryIn), this.world);
-            this.recipes.sort(Comparator.<RecipeHolder<ArchitectsCutterRecipe>, Identifier>comparing(h -> h.value().getBlockName()).thenComparing(RecipeHolder::id));
+            // 26.2: Level#getRecipeManager() is gone. Level#recipeAccess() is a RecipeAccess, and only the
+            // server's is a RecipeManager. Fabric's recipe-sync API exposes the same lookup on both sides
+            // (fabric-recipe-api-v1: FabricRecipeAccess#getSynchronizedRecipes ->
+            // SynchronizedRecipes#getAllMatches). This requires ModRecipeSerializers to call
+            // RecipeSynchronization.synchronizeRecipeSerializer(...) on the cutter serializer.
+            this.recipes = this.world.recipeAccess()
+                .getSynchronizedRecipes()
+                .<ArchitectsCutterRecipeInput, ArchitectsCutterRecipe>getAllMatches(ModRecipeTypes.ARCHITECTS_CUTTER.get(),
+                    new ArchitectsCutterRecipeInput(inventoryIn),
+                    this.world)
+                .collect(Collectors.toCollection(Lists::newArrayList));
+            this.recipes.sort(Comparator.<RecipeHolder<ArchitectsCutterRecipe>, Identifier>comparing(h -> h.value().getBlockName())
+                .thenComparing(h -> h.id().identifier()));
         }
         updateRecipeResultSlot();
     }
@@ -270,7 +282,8 @@ public class ArchitectsCutterContainer extends AbstractContainerMenu
                     if ((resultBlockState.isEmpty() && currentBlockState.isEmpty()) || resultBlockState.equals(currentBlockState))
                     {
                         this.inventory.setRecipeUsed(recipeHolder);
-                        this.outputInventorySlot.set(recipe.assemble(new ArchitectsCutterRecipeInput(this.inputInventory), this.world.registryAccess()));
+                        // 26.2: Recipe#assemble(T input) lost the HolderLookup.Provider argument.
+                        this.outputInventorySlot.set(recipe.assemble(new ArchitectsCutterRecipeInput(this.inputInventory)));
                         break;
                     }
                 }

@@ -1,6 +1,5 @@
 package com.ldtteam.domumornamentum.network.messages;
 
-import com.ldtteam.domumornamentum.client.screens.ArchitectsCutterScreen;
 import com.ldtteam.domumornamentum.container.ArchitectsCutterContainer;
 import com.ldtteam.domumornamentum.network.IServerboundDistributor;
 import com.ldtteam.domumornamentum.util.Constants;
@@ -10,11 +9,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Sets the item in the {@link ArchitectsCutterScreen} for creative mode.
+ * Sets the item in the architect's cutter screen for creative mode.
  */
 public record CreativeSetArchitectCutterSlotMessage(int slot, ItemStack stack) implements IServerboundDistributor
 {
@@ -31,13 +29,11 @@ public record CreativeSetArchitectCutterSlotMessage(int slot, ItemStack stack) i
         return ID;
     }
 
-    public void onExecute(@NotNull final IPayloadContext ctxIn)
-    {
-        final Player player = ctxIn.player();
-        ctxIn.enqueueWork(() -> onExecuteMainThread(player));
-    }
-
-    private void onExecuteMainThread(final Player player)
+    /**
+     * Fabric play receivers already run on the server thread, so NeoForge's
+     * {@code IPayloadContext#enqueueWork} hop is gone.
+     */
+    public void onExecute(@Nullable final Player player)
     {
         if (player != null && player.isCreative() && player.containerMenu instanceof ArchitectsCutterContainer menu)
         {

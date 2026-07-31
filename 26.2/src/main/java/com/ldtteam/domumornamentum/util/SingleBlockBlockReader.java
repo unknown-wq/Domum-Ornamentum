@@ -120,8 +120,11 @@ public class SingleBlockBlockReader implements BlockGetter
         return 0;
     }
 
+    /**
+     * 26.2: {@code LevelHeightAccessor#getMinBuildHeight()} was renamed to {@code getMinY()}.
+     */
     @Override
-    public int getMinBuildHeight()
+    public int getMinY()
     {
         return 0;
     }
