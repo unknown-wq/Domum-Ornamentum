@@ -1,0 +1,198 @@
+# PORT-STATUS — Domum Ornamentum → Fabric / Minecraft 26.2
+
+Живой документ порта. Создан оркестратором на шаге 0, дополняется всеми агентами.
+Закон порта — `../porting-26.2/PORT-ANY-MOD-26.2.md`. Выше него по авторитету только
+декомпилированные исходники игры в `/opt/mc-src`.
+
+## Toolchain — ГОТОВО, НЕ ПЕРЕУСТАНАВЛИВАТЬ
+
+| | |
+|---|---|
+| Java | `/usr/lib/jvm/java-25-openjdk-amd64` (Java 25) |
+| Gradle | `/opt/gradle-9.6.1/bin/gradle` — **только он**, `./gradlew` не работает (403 на ассеты GitHub) |
+| `/opt/mc-src` | декомпилированный Minecraft 26.2, готов — **только grep, никогда не перегенерировать** |
+| Проект | `/home/user/Domum-Ornamentum/26.2/` |
+| Ветка | `claude/happy-johnson-7bzvob` |
+
+Любая сборка:
+```sh
+cd /home/user/Domum-Ornamentum/26.2 && JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 \
+  /opt/gradle-9.6.1/bin/gradle <task> --no-daemon 2>&1 | tee /tmp/errors.txt
+```
+**Одна инвокация Gradle одновременно на весь чекаут.** Две параллельные портят кэш Loom.
+
+### Пины версий
+
+`minecraft 26.2` · `fabric-loader 0.19.3` · `fabric-api 0.154.2+26.2` · `loom 1.17.13`
+· `gradle 9.6.1` · `java 25` · **строки `mappings` нет**
+
+### Референсные порты на диске (приоритет выше своей памяти)
+
+| Путь | Чем полезен |
+|---|---|
+| `/workspace/simple-planes/26.2/` | **Ближайший аналог: NeoForge 1.21.1 → Fabric 26.2 одним хопом.** Регистрация, меню/контейнеры, рецепты, сеть |
+| `/workspace/desolation/` | Fabric-датаген (`fabricApi.configureDataGeneration`), worldgen, дельта 26.1.2 → 26.2 |
+| `/workspace/fabric-luckytntmod/` | Рендереры 26.2, HUD, сущности, взрывы |
+| `/home/user/Domum-Ornamentum/26.1/` | **Источник порта. ТОЛЬКО ЧТЕНИЕ, не редактировать.** NeoForge 26.1 |
+| `/home/user/Domum-Ornamentum/1.21.1/` | Три месяца мод-фиксов после 30.03.2026. Только чтение, переносить точечно |
+
+## Rules (выжимка §9 + §10 закона — прочитать первым)
+
+**DO**
+1. Прежде чем писать — найти тот же паттерн в портированном референсном моде на диске.
+2. Любую версионно-зависимую сигнатуру подтвердить `grep -rn '<symbol>' /opt/mc-src/`.
+3. Работать **от ошибок, а не от файлов**: список ошибок → открыть только падающие строки → починить.
+4. Держаться своего списка файлов. Нужна правка в чужом — написать в отчёте, самому не трогать.
+5. Диффы маленькие и механические.
+6. Если `/opt/mc-src` противоречит инструкции — **прав он**; сделать по нему и явно сказать в отчёте.
+
+**DON'T**
+1. Не запускать `./gradlew`, ничего не качать (403). Gradle не запускать, если роль не разрешает.
+2. Не коммитить и не пушить — это делает оркестратор.
+3. Не изобретать имена методов. Не подтвердил после двух grep-ов — §10.
+4. Никаких yarn-имён (`MinecraftClient`, `World`, `NbtCompound`, `Text`, `Vec3d`, `DrawContext`,
+   `Item.Settings`, `class_XXXX`), никакого `ResourceLocation`, никакого `Identifier.of`.
+   Класс — `net.minecraft.resources.Identifier`, фабрика — `Identifier.fromNamespaceAndPath(...)`.
+5. Не доверять туториалам до 2026 года и собственной памяти по сигнатурам.
+6. Не редактировать `26.1/` и `1.21.1/` — это источники, только чтение.
+7. Вопросов пользователю не задавать.
+
+**§10 — правило деградации.** Сопротивляется после ~двух честных попыток → **не блокировать сборку
+и не удалять код**, а спуститься по лестнице: (1) отключить строку регистрации → (2) заглушить тело
+метода, оригинал оставить рядом в комментарии → (3) функциональная деградация → (4) выкинуть
+объект данных. Приоритет: **зелёная сборка важнее полноты фич**; серверный геймплей > клиентская
+визуалка > совместимость.
+
+**Каждый срез логируется ТРЕМЯ способами** (требование заказчика — чинить будем потом):
+1. В коде: `// TODO(port-26.2): DISABLED — <причина одной строкой>`, оригинал рядом, не удалять.
+2. Строка в этом файле → раздел «Disabled content».
+3. Строка в `PORT-GAPS.md` — полная таблица с тем, что видно в игре и как чинить.
+
+Финальная сверка оркестратора: `grep -rn "TODO(port-26.2)" src | wc -l` == числу строк в `PORT-GAPS.md`.
+
+## Копилка знаний для порт-кита (требование заказчика)
+
+Всё, чего **не было** в `../porting-26.2/*.md` и что пришлось выяснять самому — новый класс,
+переехавший пакет, изменившаяся сигнатура, мёртвый API, рабочий обходной путь — агент пишет
+в **свой** файл `../porting-26.2/FINDINGS-<A|B|C|D>.md` в формате:
+
+```
+### <Символ или тема>
+- **Было (NeoForge 26.1 / старый Fabric):** ...
+- **Стало (26.2):** ...
+- **Подтверждено:** /opt/mc-src/<путь>:<строка>  ИЛИ  /workspace/<мод>/<файл>:<строка>
+- **Комментарий:** грабли, порядок инициализации, что ломается молча
+```
+
+Файлы пер-агентные, чтобы четверо не дрались за один документ. Оркестратор в конце сольёт их
+в `NOTES-A/B/C.md` и `PORT-MOD-26.2.md` — из этого собирается общий бандл для портов куда угодно.
+Дублировать то, что в ките уже есть, не надо: копилка только для нового.
+
+## Маршрут
+
+База — `26.1/` (NeoForge 26.1, Java 25, `Identifier` уже везде). Ванильная ось 1.21.1 → 26.1
+пройдена апстримом. Остаётся **одна ось — смена лоадера NeoForge → Fabric** плюс дельта 26.1 → 26.2.
+Мод автономен: ноль `[[dependencies]]`, внешних имён было два — JEI и `com.ldtteam.data`.
+
+## Замороженные контракты
+
+- **C1 — форма полей реестра сохраняется.** `DeferredRegister`/`DeferredHolder` → статический
+  `register(...)`, возвращающий `Supplier<T>`. Все `.get()` по коду **не трогаются**.
+  ```java
+  public static <T extends Item> Supplier<T> register(String name, Function<Item.Properties, T> factory, Item.Properties props) {
+      ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, name));
+      T value = Registry.register(BuiltInRegistries.ITEM, key, factory.apply(props.setId(key)));
+      return () -> value;
+  }
+  ```
+- **C2 — entrypoints.** `DomumOrnamentum implements ModInitializer` (общий) и
+  `DomumOrnamentumClient implements ClientModInitializer` (весь клиент: цвета, модели, экраны,
+  превью-рендер, клиентский тик). Оба файла — **только у агента A**.
+- **C3 — сеть.** Владелец `network/` — агент B. Ровно два метода: `register()` дёргается из
+  общего entrypoint, `registerClient()` — из клиентского. Payload'ы: `CustomPacketPayload` +
+  `StreamCodec`, регистрация через `PayloadTypeRegistry.serverboundPlay()/clientboundPlay()`.
+- **C4 — capabilities отсутствуют.** В моде их и не было (0 вхождений `IItemHandler`,
+  `ItemStackHandler`, `RegisterCapabilities`) — сверять нечего.
+- **C5 — события.** 6 `@EventBusSubscriber`/`@SubscribeEvent` удаляются, логика переезжает в
+  Fabric-колбэки, регистрируемые из соответствующего entrypoint.
+- **C6 — владение общими файлами.** `build.gradle`, `settings.gradle`, `gradle.properties`,
+  `fabric.mod.json`, оба entrypoint — **единственный редактор: агент A**.
+- **C7 — формат JSON кастомной модели ЗАМОРОЖЕН как есть.** Развязывает агентов C и D:
+  ```json
+  { "parent": "domum_ornamentum:block/fence/fence_post_spec",
+    "loader": "domum_ornamentum:materially_textured" }
+  ```
+  Агент **C** пишет фабричный лоадер, читающий **ровно эту** форму. Агент **D** генерирует
+  **ровно эту** форму. Ни один не ждёт другого, и 747 закоммиченных JSON остаются валидными.
+- **C8 — сгенерированный контент уже в ресурсах.** 954 JSON из `26.1/src/datagen/generated`
+  скопированы в `src/main/resources`. Мод укомплектован контентом **без запуска датагена**:
+  красный `runDatagen` не блокирует зелёную сборку. Для агента D эти файлы — **оракул**:
+  выход `runDatagen` диффится против них.
+
+## Ownership — списки файлов, пересечений нет
+
+Пути от `26.2/src/main/java/com/ldtteam/domumornamentum/`.
+
+### Агент A — ядро, сборка, регистрация
+`build.gradle`, `settings.gradle`, `gradle.properties`, `src/main/resources/fabric.mod.json`,
+`DomumOrnamentum.java`, `DomumOrnamentumClient.java` (новый), `block/ModBlocks.java`,
+`block/ModCreativeTabs.java`, `entity/block/ModBlockEntityTypes.java`,
+`container/ModContainerTypes.java`, `recipe/ModRecipeTypes.java`,
+`recipe/ModRecipeSerializers.java`, `component/ModDataComponents.java`, `tag/ModTags.java`,
+`api/DomumOrnamentumAPI.java`, `IDomumOrnamentumApi.java`, `event/handlers/ModBusEventHandler.java`,
+раскладка ресурсов. **Gradle: можно, он один в чекауте.**
+
+### Агент B — блоки, предметы, логика, сеть
+`block/**` кроме `ModBlocks.java` и `ModCreativeTabs.java` (57 файлов), `item/**` (26),
+`entity/block/**` кроме `ModBlockEntityTypes.java` (3), `container/ArchitectsCutterContainer.java`,
+`network/**` (3), `recipe/architectscutter/**` (4), `shingles/`, `util/**`, `block/components`,
+`block/interfaces`, `item/interfaces`. **Gradle: НЕТ.**
+
+### Агент C — клиент и модели
+`client/**` (16 файлов), включая `client/model/**`, `client/render/**`, `client/color/**`,
+`client/screens/**`, `client/event/handlers/**`. **Gradle: НЕТ.**
+
+### Агент D — датаген
+`datagen/**` (87 файлов) целиком. Датаген-часть `ModBusEventHandler` агент A отдаёт ему
+отдельным файлом-энтрипоинтом `datagen/DomumOrnamentumDataGenerator.java`. **Gradle: НЕТ.**
+
+Границы проведены **по файлам, а не по пакетам**: всё `*Model*`/`*Renderer*`/`*Screen*`/`Color*`
+принадлежит C, где бы ни лежало; `block/ModBlocks.java` остаётся у A, хотя лежит в зоне B;
+`datagen/MateriallyTexturedModelBuilder.java` — у D, но формат он не выбирает, а берёт из C7.
+
+## Checklist
+
+- [ ] **Шаг 0 (оркестратор)** — окружение, `/opt/mc-src`, скелет `26.2/`, срезы, механический проход, эти документы
+- [ ] **A** — `26.2/` собирается как Fabric-проект; регистрация и оба entrypoint компилятся; `fabric.mod.json` валиден
+- [ ] **B** — блоки/предметы/логика/сеть компилятся; NeoForge-импортов в зоне B ноль
+- [ ] **C** — клиент компилится; вердикт по модельному конвейеру вынесен и обоснован по `/opt/mc-src`
+- [ ] **D** — датаген переписан на Fabric; `runDatagen` проходит; выход продиффен против оракула
+- [ ] **Интеграция** — `compileJava` зелёный
+- [ ] **Приёмка** — `build` зелёный, `runServer` доходит до `Done (N.NNNs)!`, ноль строк `/ERROR]`
+
+## Contract deviations
+
+_(Любая сигнатура, которую агент был вынужден изменить против контракта. Интегратор читает первым.)_
+
+Пока пусто.
+
+## Disabled content
+
+| Файл | Что отключено | Почему |
+|---|---|---|
+| `client/../jei/*` (4 файла) | Интеграция с JEI вырезана целиком | Сборки JEI под 26.2 не существует. У апстрима в `port/26.1` блок JEI в `gradle/dependencies.gradle` уже закомментирован — автор сам показал, что сборки нет. Подробности и план возврата — в `PORT-GAPS.md` |
+
+## Verification
+
+_(Заполняется по мере прогона. Что осталось непроверенным — писать честно.)_
+
+| Задача | Статус |
+|---|---|
+| `compileJava` | не запускалась |
+| `build` | не запускалась |
+| `runDatagen` | не запускалась |
+| `runServer` | не запускалась |
+
+**Что эта приёмка принципиально не покрывает:** клиент. В контейнере нет дисплея — модели,
+рендереры, экраны и цветовые хендлеры никогда не исполнятся. Для `client/**` установлена
+**только чистая компиляция**, и выдавать это за проверенную работоспособность нельзя.
