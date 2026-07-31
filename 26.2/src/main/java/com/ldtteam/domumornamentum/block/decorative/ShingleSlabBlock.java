@@ -196,7 +196,7 @@ public class ShingleSlabBlock extends AbstractBlockDirectional<ShingleSlabBlock>
      * @param position the position.Re
      * @return the blockState to use.
      */
-    private static BlockState getSlabShape(@NotNull final BlockState state, @NotNull final LevelAccessor world, @NotNull final BlockPos position)
+    private static BlockState getSlabShape(@NotNull final BlockState state, @NotNull final LevelReader world, @NotNull final BlockPos position)
     {
         final boolean north = world.getBlockState(position.north()).getBlock() instanceof ShingleSlabBlock;
         final boolean south = world.getBlockState(position.south()).getBlock() instanceof ShingleSlabBlock;

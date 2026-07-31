@@ -34,22 +34,22 @@ public class FloatingCarpetRecipeProvider extends FabricRecipeProvider {
             @Override
             public void buildRecipes() {
                 final Map<DyeColor, Block> wools = new HashMap<>();
-                wools.put(DyeColor.WHITE, Blocks.WHITE_WOOL);
-                wools.put(DyeColor.LIGHT_GRAY, Blocks.LIGHT_GRAY_WOOL);
-                wools.put(DyeColor.GRAY, Blocks.GRAY_WOOL);
-                wools.put(DyeColor.BLACK, Blocks.BLACK_WOOL);
-                wools.put(DyeColor.BROWN, Blocks.BROWN_WOOL);
-                wools.put(DyeColor.RED, Blocks.RED_WOOL);
-                wools.put(DyeColor.ORANGE, Blocks.ORANGE_WOOL);
-                wools.put(DyeColor.YELLOW, Blocks.YELLOW_WOOL);
-                wools.put(DyeColor.LIME, Blocks.LIME_WOOL);
-                wools.put(DyeColor.GREEN, Blocks.GREEN_WOOL);
-                wools.put(DyeColor.CYAN, Blocks.CYAN_WOOL);
-                wools.put(DyeColor.LIGHT_BLUE, Blocks.LIGHT_BLUE_WOOL);
-                wools.put(DyeColor.BLUE, Blocks.BLUE_WOOL);
-                wools.put(DyeColor.PURPLE, Blocks.PURPLE_WOOL);
-                wools.put(DyeColor.MAGENTA, Blocks.MAGENTA_WOOL);
-                wools.put(DyeColor.PINK, Blocks.PINK_WOOL);
+                wools.put(DyeColor.WHITE, Blocks.WOOL.pick(DyeColor.WHITE));
+                wools.put(DyeColor.LIGHT_GRAY, Blocks.WOOL.pick(DyeColor.LIGHT_GRAY));
+                wools.put(DyeColor.GRAY, Blocks.WOOL.pick(DyeColor.GRAY));
+                wools.put(DyeColor.BLACK, Blocks.WOOL.pick(DyeColor.BLACK));
+                wools.put(DyeColor.BROWN, Blocks.WOOL.pick(DyeColor.BROWN));
+                wools.put(DyeColor.RED, Blocks.WOOL.pick(DyeColor.RED));
+                wools.put(DyeColor.ORANGE, Blocks.WOOL.pick(DyeColor.ORANGE));
+                wools.put(DyeColor.YELLOW, Blocks.WOOL.pick(DyeColor.YELLOW));
+                wools.put(DyeColor.LIME, Blocks.WOOL.pick(DyeColor.LIME));
+                wools.put(DyeColor.GREEN, Blocks.WOOL.pick(DyeColor.GREEN));
+                wools.put(DyeColor.CYAN, Blocks.WOOL.pick(DyeColor.CYAN));
+                wools.put(DyeColor.LIGHT_BLUE, Blocks.WOOL.pick(DyeColor.LIGHT_BLUE));
+                wools.put(DyeColor.BLUE, Blocks.WOOL.pick(DyeColor.BLUE));
+                wools.put(DyeColor.PURPLE, Blocks.WOOL.pick(DyeColor.PURPLE));
+                wools.put(DyeColor.MAGENTA, Blocks.WOOL.pick(DyeColor.MAGENTA));
+                wools.put(DyeColor.PINK, Blocks.WOOL.pick(DyeColor.PINK));
 
                 for (final FloatingCarpetBlock block : ModBlocks.getInstance().getFloatingCarpets()) {
                     final DyeColor color = block.getColor();

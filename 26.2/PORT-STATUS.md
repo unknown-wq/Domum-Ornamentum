@@ -164,8 +164,8 @@ cd /home/user/Domum-Ornamentum/26.2 && JAVA_HOME=/usr/lib/jvm/java-25-openjdk-am
 
 - [ ] **Шаг 0 (оркестратор)** — окружение, `/opt/mc-src`, скелет `26.2/`, срезы, механический проход, эти документы
 - [ ] **A** — `26.2/` собирается как Fabric-проект; регистрация и оба entrypoint компилятся; `fabric.mod.json` валиден
-- [ ] **B** — блоки/предметы/логика/сеть компилятся; NeoForge-импортов в зоне B ноль
-- [ ] **C** — клиент компилится; вердикт по модельному конвейеру вынесен и обоснован по `/opt/mc-src`
+- [x] **B** — блоки/предметы/блок-сущности/контейнер/рецепты/сеть компилятся (0 ошибок в зоне B при офлайн-`javac`); `net.neoforged.*` и обращений к API NeoForge в зоне B ноль. Точка входа сети — `network/ModNetworking.register()` / `.registerClient()` (контракт C3)
+- [x] **C** — клиент компилится (0 ошибок в `client/**` при офлайн-`javac`, кроме известного ложного `MenuScreens.register has private access`); вердикт по модельному конвейеру вынесен: **вариант 1 лестницы D6** — Fabric `ModelLoadingPlugin` (`modifyBlockModelAfterBake`) + собственный `BlockStateModel`-враппер поверх FRAPI `emitQuads`. Подробности — `../porting-26.2/FINDINGS-C.md`
 - [ ] **D** — датаген переписан на Fabric; `runDatagen` проходит; выход продиффен против оракула
 - [ ] **Интеграция** — `compileJava` зелёный
 - [ ] **Приёмка** — `build` зелёный, `runServer` доходит до `Done (N.NNNs)!`, ноль строк `/ERROR]`
@@ -185,7 +185,17 @@ _(Любая сигнатура, которую агент был вынужде
 | Файл | Что отключено | Почему |
 |---|---|---|
 | `client/../jei/*` (4 файла) | Интеграция с JEI вырезана целиком | Сборки JEI под 26.2 не существует. У апстрима в `port/26.1` блок JEI в `gradle/dependencies.gradle` уже закомментирован — автор сам показал, что сборки нет. Подробности и план возврата — в `PORT-GAPS.md` |
+| `client/render/ModelGhostRenderer.java` + `client/event/handlers/MateriallyTexturedBlockPreviewRenderHandler.java` | Полупрозрачное превью ставящегося блока | Immediate-mode буфера в 26.2 нет (`RenderType#draw(MeshData)`, `Tesselator`, `BufferUploader` удалены), драйвером был NeoForge-only `RenderLevelStageEvent`. Косметика, серверный геймплей цел. `PORT-GAPS.md` №2–3 |
+| `client/render/ModRenderTypes.java` | 10 кастомных `RenderType` | `RenderStateShard` и `CompositeState.builder()` удалены; единственная фабрика — `RenderType.create(String, RenderSetup)` поверх `RenderPipeline`. Невидимо: потребителем был только `ModelGhostRenderer`. `PORT-GAPS.md` №4 |
+| `client/color/MateriallyTexturedBlockItemColor.java` + `client/event/handlers/RegisterColorHandlersEventHandler.java` + `client/color/MateriallyTexturedBlockBlockColor.java` | Регистрация цветовых хендлеров и перетекстурирование **предметов** | `BlockColor`/`ItemColor` удалены из ванилы; tintIndex — теперь индекс в `List<BlockTintSource>`. Для **блоков** потерь нет: тинт применяется при эмиссии квадров. Предметы рисуются базовой моделью. `PORT-GAPS.md` №5, 8, 9 |
+| `client/event/handlers/ModBusEventHandler.java` | `ItemProperties.register(...)` (6 шт.) и `ItemBlockRenderTypes.setRenderLayer(...)` (~20 шт.) | Обоих классов в 26.2 нет. Оверрайды моделей предметов и слои рендера стали data-driven → задача датагена (агент D). `PORT-GAPS.md` №6–7 |
+| `client/model/geometry/MateriallyTexturedGeometry.java`, `client/model/properties/ModProperties.java`, `client/model/baked/SpecificRenderTypeBakedModelWrapper.java` | Три класса NeoForge-модельного конвейера | Заменены, а не потеряны: bake-time перетекстурирование → render-time (`ModelLoadingPlugin` + FRAPI `emitQuads`), `ModelData` → `RenderDataBlockEntity#getRenderData()`, `ChunkRenderTypeSet` → слой на каждом квадре. `PORT-GAPS.md` №10–12 |
 | `block/ModCreativeTabs.java` | `CreativeModeTab.Builder#withTabsBefore(...)` на двух вкладках | Метода нет в 26.2 (`/opt/mc-src/net/minecraft/world/item/CreativeModeTab.java:120-192`); порядок модовых вкладок задаёт `fabric-creative-tab-api-v1`. Оригинал сохранён в комментарии рядом |
+| `block/vanilla/*` + `block/decorative/*` (20 файлов, 40 маркеров) | `getExplosionResistance(state, level, pos, explosion)` и `getSoundType(state, level, pos, entity)` по материалу «шкурки» | Обе перегрузки — NeoForge-only. Ваниль 26.2 знает только `Block#getExplosionResistance()` (`Block.java:445`) и `BlockBehaviour#getSoundType(BlockState)` (`BlockBehaviour.java:404`) — позиции нет, блок-сущность не прочитать; во Fabric-хуках (`FabricBlock#getAppearance`) замены нет. Подробности — `PORT-GAPS.md` строки 2-3 «Функциональная деградация» |
+| `block/decorative/{DynamicTimberFrame,FramedLight,TimberFrame}Block.java` (3 маркера) | `shouldDisplayFluidOverlay(...)` | `IBlockExtension`-хук NeoForge; в 26.2 нет нигде (`grep -rn shouldDisplayFluidOverlay /opt/mc-src` → 0). `PORT-GAPS.md` строка 4 |
+| `block/decorative/DynamicTimberFrameBlock.java` (1 маркер) | `rotate(state, level, pos, rotation)` — поворот блок-сущности вместе с blockstate | Перегрузка с позицией NeoForge-only; ваниль знает только `rotate(BlockState, Rotation)` (`BlockBehaviour.java:255`). `PORT-GAPS.md` строка 5 |
+| `item/SelfUpgradingBlockItem.java` + `item/SelfUpgradingDoubleHighBlockItem.java` (2 маркера) | Собственный DFU предметов DO при загрузке стака | Хук `IItemExtension#verifyComponentsAfterLoad` — NeoForge-only, во `FabricItem` его нет. Логика жива в `SelfUpgradingBlockItem.upgrade(ItemStack)`, потеряна только вызывающая сторона. `PORT-GAPS.md` строка 6 |
+| `util/SingleBlockLevelReader.java` (1 маркер) | Делегирование `LevelReader#getShade(Direction, boolean)` | Метода в 26.2 на `LevelReader` нет; в моде его никто не звал. `PORT-GAPS.md` строка 7 |
 
 ## Verification
 

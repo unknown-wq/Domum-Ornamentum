@@ -4,56 +4,52 @@ import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.decorative.ShingleSlabBlock;
 import com.ldtteam.domumornamentum.block.types.ShingleSlabShapeType;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
-import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
-import com.ldtteam.domumornamentum.util.Constants;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
+import net.minecraft.client.data.models.blockstates.ConditionBuilder;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.StairBlock;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 
-public class ShingleSlabBlockStateProvider extends BlockStateProvider
+public class ShingleSlabBlockStateProvider implements IBlockStateSubProvider
 {
-
-    public ShingleSlabBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
-
     @Override
-    protected void registerStatesAndModels() {
-        createBlockstateFile(ModBlocks.getInstance().getShingleSlab());
+    public void generate(final ModelCollector models) {
+        createBlockstateFile(models, ModBlocks.getInstance().getShingleSlab());
     }
 
+    private void createBlockstateFile(final ModelCollector models, final ShingleSlabBlock shingle) {
+        final MultiPartGenerator builder = models.multiPart(shingle);
+        final Map<ShingleSlabShapeType, Identifier> blockModels = new EnumMap<>(ShingleSlabShapeType.class);
 
-    private void createBlockstateFile(final ShingleSlabBlock shingle) {
-        final MultiPartBlockStateBuilder builder = getMultipartBuilder(shingle);
-        final Map<ShingleSlabShapeType, ModelFile> models = new EnumMap<>(ShingleSlabShapeType.class);
-        for (Direction facingValue : StairBlock.FACING.getPossibleValues())
+        for (final Direction facingValue : StairBlock.FACING.getPossibleValues())
         {
-            for (ShingleSlabShapeType shapeValue : ShingleSlabBlock.SHAPE.getPossibleValues())
+            for (final ShingleSlabShapeType shapeValue : ShingleSlabBlock.SHAPE.getPossibleValues())
             {
-                builder.part()
-                        .modelFile(models.computeIfAbsent(shapeValue, shape -> models().withExistingParent("block/shingle_slab/" + shapeValue.name().toLowerCase(), modLoc("block/shingle_slab/shingle_slab_" + shapeValue.name().toLowerCase() + "_spec"))
-                                .customLoader(MateriallyTexturedModelBuilder::new)
-                                .end()))
-                        .uvLock(false)
-                        .rotationY(getYFromFacing(facingValue))
-                        .addModel()
-                        .condition(StairBlock.FACING, facingValue)
-                        .condition(ShingleSlabBlock.SHAPE, shapeValue)
-                        .end();
+                final Identifier model = blockModels.computeIfAbsent(shapeValue, shape -> models.materiallyTextured(
+                        "block/shingle_slab/" + shape.name().toLowerCase(Locale.ROOT),
+                        ModelCollector.modLoc("block/shingle_slab/shingle_slab_" + shape.name().toLowerCase(Locale.ROOT) + "_spec")));
+
+                builder.with(
+                        new ConditionBuilder()
+                                .term(StairBlock.FACING, facingValue)
+                                .term(ShingleSlabBlock.SHAPE, shapeValue),
+                        ModelCollector.variant(model, 0, getYFromFacing(facingValue)));
             }
         }
 
-        final ItemModelBuilder itemModelBuilder = itemModels().getBuilder(shingle.getRegistryName().getPath()).parent(models.get(ShingleSlabShapeType.TOP));
-        ModelBuilderUtils.applyDefaultItemTransforms(itemModelBuilder);
+        models.blockState(builder);
+
+        models.itemModel(shingle, ModelCollector.registryPath(shingle),
+                MateriallyTexturedModelBuilder.withParent(blockModels.get(ShingleSlabShapeType.TOP))
+                        .defaultItemTransforms()
+                        .build());
     }
 
     @NotNull

@@ -10,7 +10,7 @@ import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
-import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.CompletableFuture;
@@ -40,11 +40,11 @@ public class ExtraRecipeProvider extends FabricRecipeProvider
                 if (type.getColor() == null) {
                     builder.define('Z', type.getMaterial());
                 } else {
-                    builder.define('Z', DyeItem.byColor(type.getColor()));
+                    builder.define('Z', Items.DYE.pick(type.getColor()));
                 }
                 builder.unlockedBy("has_material", has(type.getMaterial()));
                 if (type.getColor() != null) {
-                    builder.unlockedBy("has_dye", has(DyeItem.byColor(type.getColor())));
+                    builder.unlockedBy("has_dye", has(Items.DYE.pick(type.getColor())));
                 }
                 builder.save(writer);
             }

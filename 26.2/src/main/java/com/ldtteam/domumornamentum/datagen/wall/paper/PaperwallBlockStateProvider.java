@@ -4,67 +4,56 @@ import com.ldtteam.domumornamentum.block.AbstractBlockPane;
 import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.decorative.PaperWallBlock;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
-import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
-import com.ldtteam.domumornamentum.util.Constants;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
 import java.util.Objects;
 
-public class PaperwallBlockStateProvider extends BlockStateProvider {
-
-
-    public PaperwallBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
+public class PaperwallBlockStateProvider implements IBlockStateSubProvider {
 
     @Override
-    protected void registerStatesAndModels() {
-        createBlockstateFile(ModBlocks.getInstance().getPaperWall(), "");
-        createBlockstateFile(ModBlocks.getInstance().getTiledPaperWall(), "tiled");
+    public void generate(final ModelCollector models) {
+        createBlockstateFile(models, ModBlocks.getInstance().getPaperWall(), "");
+        createBlockstateFile(models, ModBlocks.getInstance().getTiledPaperWall(), "tiled");
     }
 
-    private void createBlockstateFile(final PaperWallBlock paperWallBlock, final String type) {
-        final MultiPartBlockStateBuilder builder = getMultipartBuilder(paperWallBlock);
-        builder.part()
-                .modelFile(models().withExistingParent("block/" + type + "paperwall/blockpaperwall_post", modLoc("block/" + type + "paperwall/blockpaperwall_post_spec"))
-                        .customLoader(MateriallyTexturedModelBuilder::new)
-                        .end())
-                .uvLock(true)
-                .addModel()
-                .end();
+    private void createBlockstateFile(final ModelCollector models, final PaperWallBlock paperWallBlock, final String type) {
+        final MultiPartGenerator builder = models.multiPart(paperWallBlock);
+
+        builder.with(ModelCollector.variant(models.materiallyTextured(
+                "block/" + type + "paperwall/blockpaperwall_post",
+                ModelCollector.modLoc("block/" + type + "paperwall/blockpaperwall_post_spec")), 0, 0, true));
 
         for (final Direction possibleValue : HorizontalDirectionalBlock.FACING.getPossibleValues()) {
-            builder.part()
-                    .modelFile(models().withExistingParent("block/" + type + "paperwall/blockpaperwall_side_" + possibleValue.name().toLowerCase(Locale.ROOT), modLoc("block/" + type + "paperwall/blockpaperwall_side_" + possibleValue.name().toLowerCase(Locale.ROOT) + "_spec"))
-                            .customLoader(MateriallyTexturedModelBuilder::new)
-                            .end())
-                    .uvLock(true)
-                    .addModel()
-                    .condition(Objects.requireNonNull(AbstractBlockPane.PROPERTIES.get(possibleValue)), true)
-                    .end()
-                    .part()
-                    .modelFile(models().withExistingParent("block/" + type + "paperwall/blockpaperwall_side_off_" + possibleValue.name().toLowerCase(Locale.ROOT), modLoc("block/" + type + "paperwall/blockpaperwall_side_off_" + possibleValue.name().toLowerCase(Locale.ROOT) + "_spec"))
-                            .customLoader(MateriallyTexturedModelBuilder::new)
-                            .end())
-                    .uvLock(true)
-                    .addModel()
-                    .condition(Objects.requireNonNull(AbstractBlockPane.PROPERTIES.get(possibleValue)), false)
-                    .end();
+            final String dir = possibleValue.name().toLowerCase(Locale.ROOT);
+
+            final Identifier on = models.materiallyTextured(
+                    "block/" + type + "paperwall/blockpaperwall_side_" + dir,
+                    ModelCollector.modLoc("block/" + type + "paperwall/blockpaperwall_side_" + dir + "_spec"));
+            builder.with(ModelCollector.when(Objects.requireNonNull(AbstractBlockPane.PROPERTIES.get(possibleValue)), true),
+                    ModelCollector.variant(on, 0, 0, true));
+
+            final Identifier off = models.materiallyTextured(
+                    "block/" + type + "paperwall/blockpaperwall_side_off_" + dir,
+                    ModelCollector.modLoc("block/" + type + "paperwall/blockpaperwall_side_off_" + dir + "_spec"));
+            builder.with(ModelCollector.when(Objects.requireNonNull(AbstractBlockPane.PROPERTIES.get(possibleValue)), false),
+                    ModelCollector.variant(off, 0, 0, true));
         }
 
-        final ItemModelBuilder itemModelBuilder = itemModels().withExistingParent(paperWallBlock.getRegistryName().getPath(), modLoc("item/paperwall/block" + type + "paperwall_spec"))
-                .customLoader(MateriallyTexturedModelBuilder::new)
-                .end();
+        models.blockState(builder);
 
-        ModelBuilderUtils.applyDefaultItemTransforms(itemModelBuilder);
+        models.itemModel(paperWallBlock, ModelCollector.registryPath(paperWallBlock),
+                MateriallyTexturedModelBuilder
+                        .withParent(ModelCollector.modLoc("item/paperwall/block" + type + "paperwall_spec"))
+                        .customLoader()
+                        .defaultItemTransforms()
+                        .build());
     }
 
     @NotNull

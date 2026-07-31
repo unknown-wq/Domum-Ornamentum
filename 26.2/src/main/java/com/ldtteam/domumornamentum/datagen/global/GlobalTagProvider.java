@@ -5,7 +5,9 @@ import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.tag.ModTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WeatheringCopperCollection;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import org.jetbrains.annotations.NotNull;
 
@@ -16,74 +18,49 @@ public class GlobalTagProvider implements IBlockTagSubProvider
     public void addTags(final Sink sink) {
         sink.tag(ModTags.CONCRETE)
           .add(
-            Blocks.BLACK_CONCRETE,
-            Blocks.CYAN_CONCRETE,
-            Blocks.BLUE_CONCRETE,
-            Blocks.BROWN_CONCRETE,
-            Blocks.GRAY_CONCRETE,
-            Blocks.GREEN_CONCRETE,
-            Blocks.LIGHT_BLUE_CONCRETE,
-            Blocks.LIGHT_GRAY_CONCRETE,
-            Blocks.LIME_CONCRETE,
-            Blocks.MAGENTA_CONCRETE,
-            Blocks.ORANGE_CONCRETE,
-            Blocks.PINK_CONCRETE,
-            Blocks.PURPLE_CONCRETE,
-            Blocks.RED_CONCRETE,
-            Blocks.WHITE_CONCRETE,
-            Blocks.YELLOW_CONCRETE);
+            Blocks.CONCRETE.pick(DyeColor.BLACK),
+            Blocks.CONCRETE.pick(DyeColor.CYAN),
+            Blocks.CONCRETE.pick(DyeColor.BLUE),
+            Blocks.CONCRETE.pick(DyeColor.BROWN),
+            Blocks.CONCRETE.pick(DyeColor.GRAY),
+            Blocks.CONCRETE.pick(DyeColor.GREEN),
+            Blocks.CONCRETE.pick(DyeColor.LIGHT_BLUE),
+            Blocks.CONCRETE.pick(DyeColor.LIGHT_GRAY),
+            Blocks.CONCRETE.pick(DyeColor.LIME),
+            Blocks.CONCRETE.pick(DyeColor.MAGENTA),
+            Blocks.CONCRETE.pick(DyeColor.ORANGE),
+            Blocks.CONCRETE.pick(DyeColor.PINK),
+            Blocks.CONCRETE.pick(DyeColor.PURPLE),
+            Blocks.CONCRETE.pick(DyeColor.RED),
+            Blocks.CONCRETE.pick(DyeColor.WHITE),
+            Blocks.CONCRETE.pick(DyeColor.YELLOW));
 
         sink.tag(ModTags.GLACED_TERRACOTTA).add(
-            Blocks.WHITE_GLAZED_TERRACOTTA,
-            Blocks.ORANGE_GLAZED_TERRACOTTA,
-            Blocks.MAGENTA_GLAZED_TERRACOTTA,
-            Blocks.LIGHT_BLUE_GLAZED_TERRACOTTA,
-            Blocks.YELLOW_GLAZED_TERRACOTTA,
-            Blocks.LIME_GLAZED_TERRACOTTA,
-            Blocks.PINK_GLAZED_TERRACOTTA,
-            Blocks.GRAY_GLAZED_TERRACOTTA,
-            Blocks.LIGHT_GRAY_GLAZED_TERRACOTTA,
-            Blocks.CYAN_GLAZED_TERRACOTTA,
-            Blocks.PURPLE_GLAZED_TERRACOTTA,
-            Blocks.BLUE_GLAZED_TERRACOTTA,
-            Blocks.BROWN_GLAZED_TERRACOTTA,
-            Blocks.GREEN_GLAZED_TERRACOTTA,
-            Blocks.RED_GLAZED_TERRACOTTA,
-            Blocks.BLACK_GLAZED_TERRACOTTA);
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.WHITE),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.ORANGE),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.MAGENTA),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.LIGHT_BLUE),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.YELLOW),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.LIME),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.PINK),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.GRAY),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.LIGHT_GRAY),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.CYAN),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.PURPLE),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.BLUE),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.BROWN),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.GREEN),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.RED),
+            Blocks.GLAZED_TERRACOTTA.pick(DyeColor.BLACK));
 
-        sink.tag(ModTags.COPPER).add(
-            Blocks.COPPER_BLOCK,
-            Blocks.WAXED_COPPER_BLOCK,
-            Blocks.EXPOSED_COPPER,
-            Blocks.WAXED_EXPOSED_COPPER,
-            Blocks.WEATHERED_COPPER,
-            Blocks.WAXED_WEATHERED_COPPER,
-            Blocks.OXIDIZED_COPPER,
-            Blocks.WAXED_OXIDIZED_COPPER,
-            Blocks.CUT_COPPER,
-            Blocks.WAXED_CUT_COPPER,
-            Blocks.EXPOSED_CUT_COPPER,
-            Blocks.WAXED_EXPOSED_CUT_COPPER,
-            Blocks.WEATHERED_CUT_COPPER,
-            Blocks.WAXED_WEATHERED_CUT_COPPER,
-            Blocks.OXIDIZED_CUT_COPPER,
-            Blocks.WAXED_OXIDIZED_CUT_COPPER,
-            Blocks.CHISELED_COPPER,
-            Blocks.WAXED_CHISELED_COPPER,
-            Blocks.EXPOSED_CHISELED_COPPER,
-            Blocks.WAXED_EXPOSED_CHISELED_COPPER,
-            Blocks.WEATHERED_CHISELED_COPPER,
-            Blocks.WAXED_WEATHERED_CHISELED_COPPER,
-            Blocks.OXIDIZED_CHISELED_COPPER,
-            Blocks.WAXED_OXIDIZED_CHISELED_COPPER,
-            Blocks.COPPER_GRATE,
-            Blocks.WAXED_COPPER_GRATE,
-            Blocks.EXPOSED_COPPER_GRATE,
-            Blocks.WAXED_EXPOSED_COPPER_GRATE,
-            Blocks.WEATHERED_COPPER_GRATE,
-            Blocks.WAXED_WEATHERED_COPPER_GRATE,
-            Blocks.OXIDIZED_COPPER_GRATE,
-            Blocks.WAXED_OXIDIZED_COPPER_GRATE);
+        // 26.2 folded the copper blocks into WeatheringCopperCollection<Block>: the flat
+        // Blocks.WAXED_EXPOSED_CUT_COPPER-style constants are gone
+        // (/opt/mc-src/net/minecraft/world/level/block/Blocks.java:4997,5023,5030,5074).
+        sink.tag(ModTags.COPPER)
+            .add(copper(Blocks.COPPER_BLOCK))
+            .add(copper(Blocks.CUT_COPPER))
+            .add(copper(Blocks.CHISELED_COPPER))
+            .add(copper(Blocks.COPPER_GRATE));
 
         sink.tag(ModTags.GLOBAL_DEFAULT).add(
             Blocks.MOSS_BLOCK,
@@ -216,5 +193,17 @@ public class GlobalTagProvider implements IBlockTagSubProvider
     public String getName()
     {
         return "Global Tag Provider";
+    }
+
+    /**
+     * The eight weathering/waxed variants of a copper family, in the order the flat constants used to be listed in.
+     */
+    private static Block[] copper(final WeatheringCopperCollection<Block> family) {
+        return new Block[] {
+            family.weathering().unaffected(), family.waxed().unaffected(),
+            family.weathering().exposed(), family.waxed().exposed(),
+            family.weathering().weathered(), family.waxed().weathered(),
+            family.weathering().oxidized(), family.waxed().oxidized()
+        };
     }
 }

@@ -4,70 +4,68 @@ import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.decorative.ShingleBlock;
 import com.ldtteam.domumornamentum.block.types.ShingleShapeType;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
-import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
 import com.ldtteam.domumornamentum.shingles.ShingleHeightType;
-import com.ldtteam.domumornamentum.util.Constants;
+import net.minecraft.client.data.models.blockstates.ConditionBuilder;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.StairsShape;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 
-public class ShinglesBlockStateProvider extends BlockStateProvider
+public class ShinglesBlockStateProvider implements IBlockStateSubProvider
 {
-    public ShinglesBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
-
     @Override
-    protected void registerStatesAndModels() {
-        createBlockstateFile(ModBlocks.getInstance().getShingle(ShingleHeightType.DEFAULT), ShingleHeightType.DEFAULT);
-        createBlockstateFile(ModBlocks.getInstance().getShingle(ShingleHeightType.FLAT), ShingleHeightType.FLAT);
-        createBlockstateFile(ModBlocks.getInstance().getShingle(ShingleHeightType.FLAT_LOWER), ShingleHeightType.FLAT_LOWER);
+    public void generate(final ModelCollector models) {
+        createBlockstateFile(models, ModBlocks.getInstance().getShingle(ShingleHeightType.DEFAULT), ShingleHeightType.DEFAULT);
+        createBlockstateFile(models, ModBlocks.getInstance().getShingle(ShingleHeightType.FLAT), ShingleHeightType.FLAT);
+        createBlockstateFile(models, ModBlocks.getInstance().getShingle(ShingleHeightType.FLAT_LOWER), ShingleHeightType.FLAT_LOWER);
     }
 
-    private void createBlockstateFile(final ShingleBlock shingle, final ShingleHeightType heightType)
+    private void createBlockstateFile(final ModelCollector models, final ShingleBlock shingle, final ShingleHeightType heightType)
     {
-        final MultiPartBlockStateBuilder builder = getMultipartBuilder(shingle);
-
         if (shingle.getRegistryName() == null)
             return;
 
-        final Map<StairsShape, ModelFile> blockModels = new EnumMap<>(StairsShape.class);
-        for (Direction facingValue : StairBlock.FACING.getPossibleValues())
+        final MultiPartGenerator builder = models.multiPart(shingle);
+
+        final Map<StairsShape, Identifier> blockModels = new EnumMap<>(StairsShape.class);
+        for (final Direction facingValue : StairBlock.FACING.getPossibleValues())
         {
-            for (StairsShape shapeValue : ShingleBlock.SHAPE.getPossibleValues())
+            for (final StairsShape shapeValue : ShingleBlock.SHAPE.getPossibleValues())
             {
-                for (Half halfValue : StairBlock.HALF.getPossibleValues())
+                for (final Half halfValue : StairBlock.HALF.getPossibleValues())
                 {
                     final ShingleShapeType shingleShapeType = ShingleBlock.getTypeFromShape(shapeValue);
-                    builder.part()
-                            .modelFile(blockModels.computeIfAbsent(shapeValue, shape -> models().withExistingParent("block/shingle/" + heightType.getId() + shapeValue.name().toLowerCase(), modLoc("block/shingle/" + heightType.getId() + shingleShapeType.name().toLowerCase() + "_spec"))
-                                    .customLoader(MateriallyTexturedModelBuilder::new)
-                                    .end()))
-                            .uvLock(false)
-                            .rotationX(halfValue == Half.TOP ? 180 : 0)
-                            .rotationY(getYFromFacing(facingValue) + getYFromShape(shapeValue) + getYFromHalf(halfValue, shapeValue))
-                            .addModel()
-                            .condition(StairBlock.FACING, facingValue)
-                            .condition(StairBlock.SHAPE, shapeValue)
-                            .condition(StairBlock.HALF, halfValue)
-                            .end();
+                    final Identifier model = blockModels.computeIfAbsent(shapeValue, shape -> models.materiallyTextured(
+                            "block/shingle/" + heightType.getId() + shape.name().toLowerCase(Locale.ROOT),
+                            ModelCollector.modLoc("block/shingle/" + heightType.getId() + shingleShapeType.name().toLowerCase(Locale.ROOT) + "_spec")));
+
+                    builder.with(
+                            new ConditionBuilder()
+                                    .term(StairBlock.FACING, facingValue)
+                                    .term(StairBlock.SHAPE, shapeValue)
+                                    .term(StairBlock.HALF, halfValue),
+                            ModelCollector.variant(model,
+                                    halfValue == Half.TOP ? 180 : 0,
+                                    getYFromFacing(facingValue) + getYFromShape(shapeValue) + getYFromHalf(halfValue, shapeValue)));
                 }
             }
         }
 
-        final ItemModelBuilder itemModelBuilder = itemModels().getBuilder(shingle.getRegistryName().getPath()).parent(blockModels.get(StairsShape.STRAIGHT));
-        ModelBuilderUtils.applyDefaultItemTransforms(itemModelBuilder);
+        models.blockState(builder);
+
+        models.itemModel(shingle, ModelCollector.registryPath(shingle),
+                MateriallyTexturedModelBuilder.withParent(blockModels.get(StairsShape.STRAIGHT))
+                        .defaultItemTransforms()
+                        .build());
     }
 
     @NotNull

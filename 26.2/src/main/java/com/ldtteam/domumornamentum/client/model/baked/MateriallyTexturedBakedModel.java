@@ -4,6 +4,7 @@ import com.ldtteam.domumornamentum.client.model.data.MaterialTextureData;
 import com.ldtteam.domumornamentum.client.model.utils.ModelSpriteQuadTransformer;
 import com.ldtteam.domumornamentum.client.model.utils.ModelSpriteQuadTransformerData;
 import com.ldtteam.domumornamentum.entity.block.IMateriallyTexturedBlockEntity;
+import net.fabricmc.fabric.api.blockgetter.v2.FabricBlockGetter;
 import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.ShadeMode;
@@ -77,7 +78,11 @@ public class MateriallyTexturedBakedModel extends WrapperBlockStateModel
             return MaterialTextureData.EMPTY;
         }
 
-        final Object renderData = level.getBlockEntityRenderData(pos);
+        // The cast is a no-op at runtime - BlockGetter already extends FabricBlockGetter once Loom has
+        // applied fabric-block-getter-api-v2's class tweaker - but it is required to compile against the
+        // raw deobfuscated Minecraft jar, which has no interface injection applied (same class of false
+        // positive as MenuScreens#register "has private access").
+        final Object renderData = ((FabricBlockGetter) level).getBlockEntityRenderData(pos);
         if (renderData instanceof final MaterialTextureData textureData)
         {
             return textureData;

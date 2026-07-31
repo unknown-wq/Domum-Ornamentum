@@ -63,7 +63,7 @@ public enum ShingleWoodType implements StringRepresentable
     }
 
     /**
-     * ResourceLocation for the wood type's texture, used in data generator for models
+     * Identifier for the wood type's texture, used in data generator for models
      *
      * @return textureLocation
      */
@@ -73,7 +73,7 @@ public enum ShingleWoodType implements StringRepresentable
     }
 
     /**
-     * ResourceLocation for the wood's item, used in data generator for recipes
+     * Identifier for the wood's item, used in data generator for recipes
      *
      * @return recipeIngredient
      */

@@ -4,78 +4,55 @@ import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.decorative.PillarBlock;
 import com.ldtteam.domumornamentum.block.types.PillarShapeType;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
-import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
-import com.ldtteam.domumornamentum.util.Constants;
-import net.minecraft.data.DataGenerator;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
-public class PillarBlockStateProvider extends BlockStateProvider {
-
-    public PillarBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
+public class PillarBlockStateProvider implements IBlockStateSubProvider {
 
     @Override
-    protected void registerStatesAndModels() {
+    public void generate(final ModelCollector models) {
         for (final PillarBlock pillar : ModBlocks.getInstance().getPillars())
         {
-            createBlockStateFile(pillar);
+            createBlockStateFile(models, pillar);
         }
     }
 
-    private void createBlockStateFile(PillarBlock pillar) {
-        final MultiPartBlockStateBuilder builder = getMultipartBuilder(pillar);
-        builder.part()
-                .modelFile(models().withExistingParent(pillarModelLocation(pillar, PillarShapeType.PILLAR_COLUMN), modLoc(pillarSpecModelLocation(pillar, PillarShapeType.PILLAR_COLUMN)))
-                        .customLoader(MateriallyTexturedModelBuilder::new)
-                        .end())
-                .uvLock(true)
-                .addModel()
-                .condition(PillarBlock.COLUMN, PillarShapeType.PILLAR_COLUMN)
-                .end()
-                .part()
-                .modelFile(models().withExistingParent(pillarModelLocation(pillar, PillarShapeType.PILLAR_BASE), modLoc(pillarSpecModelLocation(pillar, PillarShapeType.PILLAR_BASE)))
-                        .customLoader(MateriallyTexturedModelBuilder::new)
-                        .end())
-                .uvLock(true)
-                .addModel()
-                .condition(PillarBlock.COLUMN, PillarShapeType.PILLAR_BASE)
-                .end()
-                .part()
-                .modelFile(models().withExistingParent(pillarModelLocation(pillar, PillarShapeType.PILLAR_CAPITAL), modLoc(pillarSpecModelLocation(pillar, PillarShapeType.PILLAR_CAPITAL)))
-                        .customLoader(MateriallyTexturedModelBuilder::new)
-                        .end())
-                .uvLock(true)
-                .addModel()
-                .condition(PillarBlock.COLUMN, PillarShapeType.PILLAR_CAPITAL)
-                .end()
-                .part()
-                .modelFile(models().withExistingParent(pillarModelLocation(pillar, PillarShapeType.FULL_PILLAR), modLoc(pillarSpecModelLocation(pillar, PillarShapeType.FULL_PILLAR)))
-                        .customLoader(MateriallyTexturedModelBuilder::new)
-                        .end())
-                .uvLock(true)
-                .addModel()
-                .condition(PillarBlock.COLUMN, PillarShapeType.FULL_PILLAR)
-                .end();
+    private void createBlockStateFile(final ModelCollector models, final PillarBlock pillar) {
+        final MultiPartGenerator builder = models.multiPart(pillar);
 
-        final ItemModelBuilder itemBuilder = itemModels().withExistingParent(pillar.getRegistryName().getPath(), modLoc(pillarModelLocation(pillar, PillarShapeType.FULL_PILLAR)))
-                .customLoader(MateriallyTexturedModelBuilder::new)
-                .end();
-        ModelBuilderUtils.applyDefaultItemTransforms(itemBuilder);
+        for (final PillarShapeType shape : new PillarShapeType[] {
+                PillarShapeType.PILLAR_COLUMN,
+                PillarShapeType.PILLAR_BASE,
+                PillarShapeType.PILLAR_CAPITAL,
+                PillarShapeType.FULL_PILLAR }) {
+            final Identifier model = models.materiallyTextured(
+                    pillarModelLocation(pillar, shape),
+                    ModelCollector.modLoc(pillarSpecModelLocation(pillar, shape)));
+
+            builder.with(ModelCollector.when(PillarBlock.COLUMN, shape),
+                    ModelCollector.variant(model, 0, 0, true));
+        }
+
+        models.blockState(builder);
+
+        models.itemModel(pillar, ModelCollector.registryPath(pillar),
+                MateriallyTexturedModelBuilder
+                        .withParent(ModelCollector.modLoc(pillarModelLocation(pillar, PillarShapeType.FULL_PILLAR)))
+                        .customLoader()
+                        .defaultItemTransforms()
+                        .build());
     }
 
-    private String pillarModelLocation(PillarBlock pillar, PillarShapeType suffix) {
+    private String pillarModelLocation(final PillarBlock pillar, final PillarShapeType suffix) {
         return "block/pillar/" + pillar.getRegistryName().getPath() + "_" + suffix.getSerializedName();
     }
 
-    private String pillarSpecModelLocation(PillarBlock pillar, PillarShapeType suffix) {
+    private String pillarSpecModelLocation(final PillarBlock pillar, final PillarShapeType suffix) {
         return "block/pillar/" + pillar.getRegistryName().getPath() + "_" + suffix.getSpecificationName();
     }
-
 
     @NotNull
     @Override

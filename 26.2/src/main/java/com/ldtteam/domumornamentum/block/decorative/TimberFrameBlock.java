@@ -1,5 +1,6 @@
 package com.ldtteam.domumornamentum.block.decorative;
 
+import net.minecraft.core.Direction;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
 import com.ldtteam.domumornamentum.block.AbstractBlock;
@@ -84,11 +85,14 @@ public class TimberFrameBlock extends AbstractBlock<TimberFrameBlock> implements
         this.timberFrameType = timberFrameType;
     }
 
-    @Override
-    public boolean shouldDisplayFluidOverlay(final BlockState state, final BlockAndTintGetter level, final BlockPos pos, final FluidState fluidState)
-    {
-        return true;
-    }
+    // TODO(port-26.2): DISABLED — IBlockExtension#shouldDisplayFluidOverlay is a NeoForge-only hook
+    //   (no vanilla or Fabric equivalent in 26.2). Waterlogged blocks of this type render the plain
+    //   water surface instead of the "overlay" variant.
+    // @Override
+    // public boolean shouldDisplayFluidOverlay(final BlockState state, final BlockAndTintGetter level, final BlockPos pos, final FluidState fluidState)
+    // {
+    //     return true;
+    // }
 
     public static String getName(final TimberFrameType timberFrameType)
     {

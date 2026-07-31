@@ -64,7 +64,7 @@ public final class MateriallyTexturedBlockPreviewRenderHandler
     }
 
     /**
-     * TODO(port-26.2): DISABLED — no-op. Kept so a future revival has a registration point.
+     * Disabled no-op (see the class javadoc). Kept so a future revival has a registration point.
      */
     public static void register()
     {

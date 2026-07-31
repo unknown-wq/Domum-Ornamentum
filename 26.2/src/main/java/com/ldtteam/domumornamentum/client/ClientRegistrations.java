@@ -41,11 +41,11 @@ public final class ClientRegistrations
         // Client tick counter (replaces ClientTickEvent.Pre).
         ClientTickEventHandler.register();
 
-        // TODO(port-26.2): DISABLED — no-op; BlockColor/ItemColor were removed from vanilla 26.2, the material
+        // Disabled no-op; BlockColor/ItemColor were removed from vanilla 26.2, the material
         // tint is applied while emitting quads instead. See RegisterColorHandlersEventHandler.
         RegisterColorHandlersEventHandler.register();
 
-        // TODO(port-26.2): DISABLED — no-op; the placement ghost preview needs a rewrite onto
+        // Disabled no-op; the placement ghost preview needs a rewrite onto
         // LevelRenderEvents + SubmitNodeCollector. See MateriallyTexturedBlockPreviewRenderHandler.
         MateriallyTexturedBlockPreviewRenderHandler.register();
     }

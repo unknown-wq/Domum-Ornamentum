@@ -66,7 +66,7 @@ public class ModelGhostRenderer
     }
 
     /**
-     * TODO(port-26.2): DISABLED — no-op. See the class javadoc for the replacement plan.
+     * Disabled no-op. See the class javadoc for the replacement plan.
      */
     @SuppressWarnings("unused")
     public void renderGhost(

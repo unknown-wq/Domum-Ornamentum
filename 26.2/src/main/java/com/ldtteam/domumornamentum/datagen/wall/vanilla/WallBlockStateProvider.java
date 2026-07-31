@@ -3,67 +3,56 @@ package com.ldtteam.domumornamentum.datagen.wall.vanilla;
 import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.vanilla.WallBlock;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
-import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
-import com.ldtteam.domumornamentum.util.Constants;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.properties.WallSide;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
 import static net.minecraft.world.level.block.WallBlock.UP;
 
-public class WallBlockStateProvider extends BlockStateProvider {
-
-    public WallBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
+public class WallBlockStateProvider implements IBlockStateSubProvider {
 
     @Override
-    protected void registerStatesAndModels() {
-        createBlockstateFile(ModBlocks.getInstance().getWall());
+    public void generate(final ModelCollector models) {
+        createBlockstateFile(models, ModBlocks.getInstance().getWall());
     }
 
-    private void createBlockstateFile(final WallBlock wallBlock) {
-        final MultiPartBlockStateBuilder builder = getMultipartBuilder(wallBlock);
-        builder.part()
-                .modelFile(models().withExistingParent("block/wall/wall_post", modLoc("block/wall/wall_post_spec"))
-                        .customLoader(MateriallyTexturedModelBuilder::new)
-                        .end())
-                .uvLock(true)
-                .addModel()
-                .condition(UP, true)
-                .end();
+    private void createBlockstateFile(final ModelCollector models, final WallBlock wallBlock) {
+        final MultiPartGenerator builder = models.multiPart(wallBlock);
+
+        builder.with(ModelCollector.when(UP, true),
+                ModelCollector.variant(models.materiallyTextured(
+                        "block/wall/wall_post", ModelCollector.modLoc("block/wall/wall_post_spec")), 0, 0, true));
 
         for (final Direction possibleValue : HorizontalDirectionalBlock.FACING.getPossibleValues()) {
             for (final WallSide value : WallSide.values()) {
                 if (value == WallSide.NONE)
                     continue;
 
-                builder.part()
-                        .modelFile(models().withExistingParent("block/wall/wall_side" + (value == WallSide.TALL ? "_tall" : ""), modLoc("block/wall/wall_side" + (value == WallSide.TALL ? "_tall" : "") + "_spec"))
-                                .customLoader(MateriallyTexturedModelBuilder::new)
-                                .end())
-                        .uvLock(true)
-                        .rotationY(getYFromFacing(possibleValue))
-                        .addModel()
-                        .condition(Objects.requireNonNull(WallBlock.PROPERTIES.get(possibleValue)), value)
-                        .end();
+                final String suffix = value == WallSide.TALL ? "_tall" : "";
+                final Identifier model = models.materiallyTextured(
+                        "block/wall/wall_side" + suffix,
+                        ModelCollector.modLoc("block/wall/wall_side" + suffix + "_spec"));
+
+                builder.with(
+                        ModelCollector.when(Objects.requireNonNull(WallBlock.PROPERTIES.get(possibleValue)), value),
+                        ModelCollector.variant(model, 0, getYFromFacing(possibleValue), true));
             }
         }
 
-        final ItemModelBuilder itemModelBuilder = itemModels()
-                .withExistingParent(wallBlock.getRegistryName().getPath(), modLoc("item/wall/wall_spec"))
-                .customLoader(MateriallyTexturedModelBuilder::new)
-                .end();
+        models.blockState(builder);
 
-        ModelBuilderUtils.applyDefaultItemTransforms(itemModelBuilder);
+        models.itemModel(wallBlock, ModelCollector.registryPath(wallBlock),
+                MateriallyTexturedModelBuilder.withParent(ModelCollector.modLoc("item/wall/wall_spec"))
+                        .customLoader()
+                        .defaultItemTransforms()
+                        .build());
     }
 
     @NotNull

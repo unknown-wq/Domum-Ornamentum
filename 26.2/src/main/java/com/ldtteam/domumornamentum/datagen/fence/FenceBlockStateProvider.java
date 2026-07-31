@@ -3,50 +3,40 @@ package com.ldtteam.domumornamentum.datagen.fence;
 import com.ldtteam.domumornamentum.block.AbstractBlockFence;
 import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
-import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
-import com.ldtteam.domumornamentum.util.Constants;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
 
-public class FenceBlockStateProvider extends BlockStateProvider
+public class FenceBlockStateProvider implements IBlockStateSubProvider
 {
-    public FenceBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
-
     @Override
-    protected void registerStatesAndModels() {
-        final MultiPartBlockStateBuilder builder = getMultipartBuilder(ModBlocks.getInstance().getFence())
-                .part()
-                .modelFile(models().withExistingParent("block/fence/fence_post", modLoc("block/fence/fence_post_spec"))
-                        .customLoader(MateriallyTexturedModelBuilder::new)
-                        .end())
-                .addModel()
-                .end();
+    public void generate(final ModelCollector models) {
+        final MultiPartGenerator builder = models.multiPart(ModBlocks.getInstance().getFence());
 
-        for (Direction possibleValue : HorizontalDirectionalBlock.FACING.getPossibleValues()) {
-            builder.part()
-                    .modelFile(models().withExistingParent("block/fence/fence_side", modLoc("block/fence/fence_side_spec"))
-                            .customLoader(MateriallyTexturedModelBuilder::new)
-                            .end())
-                    .rotationY(getYFromFacing(possibleValue))
-                    .addModel()
-                    .condition(AbstractBlockFence.getDirectionalProperties().get(possibleValue), true)
-                    .end();
+        builder.with(ModelCollector.variant(models.materiallyTextured(
+                "block/fence/fence_post", ModelCollector.modLoc("block/fence/fence_post_spec"))));
+
+        for (final Direction possibleValue : HorizontalDirectionalBlock.FACING.getPossibleValues()) {
+            final Identifier side = models.materiallyTextured(
+                    "block/fence/fence_side", ModelCollector.modLoc("block/fence/fence_side_spec"));
+
+            builder.with(
+                    ModelCollector.when(AbstractBlockFence.getDirectionalProperties().get(possibleValue), true),
+                    ModelCollector.variant(side, 0, getYFromFacing(possibleValue)));
         }
 
-        final ItemModelBuilder itemModelBuilder = itemModels()
-                                                    .withExistingParent(ModBlocks.getInstance().getFence().getRegistryName().getPath(), modLoc("item/fence/fence_spec"))
-                                                    .customLoader(MateriallyTexturedModelBuilder::new)
-                                                    .end();
+        models.blockState(builder);
 
-        ModelBuilderUtils.applyDefaultItemTransforms(itemModelBuilder);
+        models.itemModel(ModBlocks.getInstance().getFence(),
+                ModelCollector.registryPath(ModBlocks.getInstance().getFence()),
+                MateriallyTexturedModelBuilder.withParent(ModelCollector.modLoc("item/fence/fence_spec"))
+                        .customLoader()
+                        .defaultItemTransforms()
+                        .build());
     }
 
     @NotNull

@@ -4,6 +4,7 @@ import com.ldtteam.domumornamentum.recipe.architectscutter.ArchitectsCutterRecip
 import com.ldtteam.domumornamentum.util.Constants;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 
@@ -24,6 +25,10 @@ public class ModRecipeSerializers
     private static <T extends Recipe<?>> Supplier<RecipeSerializer<T>> register(final String name, final RecipeSerializer<T> serializer)
     {
         final RecipeSerializer<T> value = Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Constants.resLocDO(name), serializer);
+        // Modded recipes are not part of the vanilla client/server recipe sync: without this the architect's
+        // cutter menu is silently empty on the client while the server knows every recipe. Failure mode is
+        // quiet - no log line, no exception, just a menu with nothing in it.
+        RecipeSynchronization.synchronizeRecipeSerializer(value);
         return () -> value;
     }
 

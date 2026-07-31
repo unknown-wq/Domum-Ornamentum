@@ -3,62 +3,60 @@ package com.ldtteam.domumornamentum.datagen.stair;
 import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.vanilla.StairBlock;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
-import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
-import com.ldtteam.domumornamentum.util.Constants;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
+import net.minecraft.client.data.models.blockstates.ConditionBuilder;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.StairsShape;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
 
 import static net.minecraft.world.level.block.StairBlock.FACING;
 import static net.minecraft.world.level.block.StairBlock.HALF;
 import static net.minecraft.world.level.block.StairBlock.SHAPE;
 
-public class StairsBlockStateProvider extends BlockStateProvider
+public class StairsBlockStateProvider implements IBlockStateSubProvider
 {
-
-    public StairsBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
-
     @Override
-    protected void registerStatesAndModels() {
-        createBlockstateFile(ModBlocks.getInstance().getStair());
+    public void generate(final ModelCollector models) {
+        createBlockstateFile(models, ModBlocks.getInstance().getStair());
     }
 
-    private void createBlockstateFile(final StairBlock stairBlock) {
-        final MultiPartBlockStateBuilder builder = getMultipartBuilder(stairBlock);
-        for (Direction facingValue : FACING.getPossibleValues())
+    private void createBlockstateFile(final ModelCollector models, final StairBlock stairBlock) {
+        final MultiPartGenerator builder = models.multiPart(stairBlock);
+        for (final Direction facingValue : FACING.getPossibleValues())
         {
-            for (StairsShape shapeValue : SHAPE.getPossibleValues())
+            for (final StairsShape shapeValue : SHAPE.getPossibleValues())
             {
-                for (Half halfValue : HALF.getPossibleValues())
+                for (final Half halfValue : HALF.getPossibleValues())
                 {
-                    builder.part()
-                            .modelFile(models().withExistingParent("block/stair/" + getTypeFromShape(shapeValue), modLoc("block/stair/" + getTypeFromShape(shapeValue) + "_spec"))
-                                    .customLoader(MateriallyTexturedModelBuilder::new)
-                                    .end())
-                            .uvLock(true)
-                            .rotationY(getYFromFacing(facingValue) + getYFromShape(shapeValue) + getYFromHalf(halfValue, shapeValue))
-                            .rotationX(halfValue == Half.TOP ? 180 : 0)
-                            .addModel()
-                            .condition(FACING, facingValue)
-                            .condition(SHAPE, shapeValue)
-                            .condition(HALF, halfValue)
-                            .end();
+                    final String type = getTypeFromShape(shapeValue);
+                    final Identifier model = models.materiallyTextured(
+                            "block/stair/" + type,
+                            ModelCollector.modLoc("block/stair/" + type + "_spec"));
+
+                    builder.with(
+                            new ConditionBuilder()
+                                    .term(FACING, facingValue)
+                                    .term(SHAPE, shapeValue)
+                                    .term(HALF, halfValue),
+                            ModelCollector.variant(model,
+                                    halfValue == Half.TOP ? 180 : 0,
+                                    getYFromFacing(facingValue) + getYFromShape(shapeValue) + getYFromHalf(halfValue, shapeValue),
+                                    true));
                 }
             }
         }
 
-        final ItemModelBuilder itemModelBuilder = itemModels().withExistingParent(stairBlock.getRegistryName().getPath(), modLoc("block/stair/stairs"))
-                .customLoader(MateriallyTexturedModelBuilder::new)
-                .end();
-        ModelBuilderUtils.applyDefaultItemTransforms(itemModelBuilder);
+        models.blockState(builder);
+
+        models.itemModel(stairBlock, ModelCollector.registryPath(stairBlock),
+                MateriallyTexturedModelBuilder.withParent(ModelCollector.modLoc("block/stair/stairs"))
+                        .customLoader()
+                        .defaultItemTransforms()
+                        .build());
     }
 
     @NotNull
@@ -100,7 +98,6 @@ public class StairsBlockStateProvider extends BlockStateProvider
                      case EAST -> 0;
                  };
     }
-
 
     /**
      * Get the model type from a StairsShape object

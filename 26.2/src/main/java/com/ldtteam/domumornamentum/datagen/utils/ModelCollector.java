@@ -18,6 +18,8 @@ import net.minecraft.client.renderer.block.dispatch.Variant;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -256,7 +258,7 @@ public final class ModelCollector {
      */
     public Identifier itemModel(final Block block, final String name, final JsonObject json) {
         final Identifier id = model("item/" + name, json);
-        this.generator.itemModelOutput.accept(block.asItem(), ItemModelUtils.plainModel(id));
+        itemModelReference(block, id);
         return id;
     }
 
@@ -268,10 +270,15 @@ public final class ModelCollector {
     }
 
     /**
-     * Binds an already emitted model to a block's item.
+     * Binds an already emitted model to a block's item. A block without an item is skipped: {@code asItem()} would
+     * hand back {@code Items.AIR} and vanilla would happily write {@code assets/minecraft/items/air.json}.
      */
     public void itemModelReference(final Block block, final Identifier model) {
-        this.generator.itemModelOutput.accept(block.asItem(), ItemModelUtils.plainModel(model));
+        final Item item = block.asItem();
+        if (item == Items.AIR) {
+            return;
+        }
+        this.generator.itemModelOutput.accept(item, ItemModelUtils.plainModel(model));
     }
 
     /**

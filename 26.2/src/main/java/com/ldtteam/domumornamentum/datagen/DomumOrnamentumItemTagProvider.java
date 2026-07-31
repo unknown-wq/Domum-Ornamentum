@@ -22,7 +22,7 @@ import java.util.concurrent.CompletableFuture;
  * that is why the block provider is constructed first and passed in, exactly as in
  * {@code /workspace/desolation/src/main/java/raltsmc/desolation/data/DesolationDatagen.java:15-16}.</p>
  */
-public class DomumOrnamentumItemTagProvider extends FabricTagsProvider.ItemTagsProvider implements IItemTagSubProvider.Sink {
+public class DomumOrnamentumItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 
     private static final List<IItemTagSubProvider> SUB_PROVIDERS = List.of(
             new BrickItemTagProvider(),
@@ -36,19 +36,22 @@ public class DomumOrnamentumItemTagProvider extends FabricTagsProvider.ItemTagsP
 
     @Override
     protected void addTags(final HolderLookup.Provider registries) {
+        // TagsProvider already declares tag(TagKey<T>) with a different return type, so the sub provider sink is a
+        // separate object rather than this provider itself.
+        final IItemTagSubProvider.Sink sink = new IItemTagSubProvider.Sink() {
+            @Override
+            public void copy(final TagKey<Block> blockTag, final TagKey<Item> itemTag) {
+                DomumOrnamentumItemTagProvider.this.copy(blockTag, itemTag);
+            }
+
+            @Override
+            public ItemTagAppender tag(final TagKey<Item> tag) {
+                return new ItemTagAppender(builder(tag));
+            }
+        };
         for (final IItemTagSubProvider subProvider : SUB_PROVIDERS) {
-            subProvider.addTags(this);
+            subProvider.addTags(sink);
         }
-    }
-
-    @Override
-    public void copy(final TagKey<Block> blockTag, final TagKey<Item> itemTag) {
-        super.copy(blockTag, itemTag);
-    }
-
-    @Override
-    public ItemTagAppender tag(final TagKey<Item> tag) {
-        return new ItemTagAppender(builder(tag));
     }
 
     @Override

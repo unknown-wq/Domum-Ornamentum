@@ -3,38 +3,30 @@ package com.ldtteam.domumornamentum.datagen.frames.light;
 import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.decorative.FramedLightBlock;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
-import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
-import com.ldtteam.domumornamentum.util.Constants;
-import net.minecraft.data.DataGenerator;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-public class FramedLightBlockStateProvider extends BlockStateProvider
+public class FramedLightBlockStateProvider implements IBlockStateSubProvider
 {
-
-    public FramedLightBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
-
     @Override
-    protected void registerStatesAndModels() {
-        ModBlocks.getInstance().getFramedLights().forEach(this::registerStatesAndModelsFor);
+    public void generate(final ModelCollector models) {
+        ModBlocks.getInstance().getFramedLights().forEach(block -> generateFor(models, block));
     }
 
-    private void registerStatesAndModelsFor(FramedLightBlock framedLightBlock) {
-        final ModelFile blockModel = models().withExistingParent(
-                        "block/framed_light/" + framedLightBlock.getRegistryName().getPath(),
-                        modLoc("block/framed_light/" + Objects.requireNonNull(framedLightBlock.getRegistryName()).getPath() + "_spec"))
-                .customLoader(MateriallyTexturedModelBuilder::new)
-                .end();
-        simpleBlock(framedLightBlock, blockModel);
+    private void generateFor(final ModelCollector models, final FramedLightBlock framedLightBlock) {
+        final String name = Objects.requireNonNull(framedLightBlock.getRegistryName()).getPath();
+        final Identifier blockModel = models.materiallyTextured(
+                "block/framed_light/" + name,
+                ModelCollector.modLoc("block/framed_light/" + name + "_spec"));
 
-        ModelBuilderUtils.applyDefaultItemTransforms(itemModels().getBuilder(framedLightBlock.getRegistryName().getPath())
-                .parent(blockModel));
+        models.simpleBlock(framedLightBlock, blockModel);
+
+        models.itemModel(framedLightBlock, name,
+                MateriallyTexturedModelBuilder.withParent(blockModel).defaultItemTransforms().build());
     }
 
     @NotNull

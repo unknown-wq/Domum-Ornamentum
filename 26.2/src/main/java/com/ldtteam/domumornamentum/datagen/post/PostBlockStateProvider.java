@@ -4,75 +4,65 @@ import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.decorative.PostBlock;
 import com.ldtteam.domumornamentum.block.types.PostType;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
-import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
 import com.ldtteam.domumornamentum.util.Constants;
+import net.minecraft.client.data.models.blockstates.ConditionBuilder;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
-import net.minecraft.data.DataGenerator;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
-import static com.ldtteam.domumornamentum.block.AbstractPostBlock.UPRIGHT;
 import static com.ldtteam.domumornamentum.block.AbstractPostBlock.FACING;
+import static com.ldtteam.domumornamentum.block.AbstractPostBlock.UPRIGHT;
 
-public class PostBlockStateProvider extends BlockStateProvider {
-
-    public PostBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
+public class PostBlockStateProvider implements IBlockStateSubProvider {
 
     @Override
-    protected void registerStatesAndModels() {
-        final MultiPartBlockStateBuilder builder = getMultipartBuilder(ModBlocks.getInstance().getPost());
+    public void generate(final ModelCollector models) {
+        final MultiPartGenerator builder = models.multiPart(ModBlocks.getInstance().getPost());
 
-        for (Direction facingValue : FACING.getPossibleValues()) {
-            for (Boolean upright : UPRIGHT.getPossibleValues())  {
-                for (PostType typeValue : PostBlock.TYPE.getPossibleValues()) {
+        for (final Direction facingValue : FACING.getPossibleValues()) {
+            for (final Boolean upright : UPRIGHT.getPossibleValues())  {
+                for (final PostType typeValue : PostBlock.TYPE.getPossibleValues()) {
+                    final Identifier model = models.materiallyTextured(
+                            "block/post/post_" + typeValue.getSerializedName(),
+                            ModelCollector.modLoc("block/post/post_%s_spec".formatted(typeValue.getSerializedName())));
 
-
-                    final var partBuilder = builder.part();
-                    partBuilder.modelFile(models()
-                                    .withExistingParent("block/post/post_" + typeValue.getSerializedName(), modLoc("block/post/post_%s_spec".formatted(typeValue.getSerializedName())))
-                                    .customLoader(MateriallyTexturedModelBuilder::new)
-                                    .end())
-                            /*
-                               posts can be placed upright normally, or against a face if the face is vertical.
-                               If placing horizontally (upright is false), add 90 to X rotation
-                             */
-                            .rotationY(getYFromFacing(facingValue))
-                            .rotationX(getXFromFacing(facingValue) + getUpright(upright, facingValue) )
-                            .addModel()
-
-                            .condition(UPRIGHT, upright)
-                            .condition(FACING, facingValue)
-                            .condition(PostBlock.TYPE, typeValue)
-
-                            .end();
+                    /*
+                       posts can be placed upright normally, or against a face if the face is vertical.
+                       If placing horizontally (upright is false), add 90 to X rotation
+                     */
+                    builder.with(
+                            new ConditionBuilder()
+                                    .term(UPRIGHT, upright)
+                                    .term(FACING, facingValue)
+                                    .term(PostBlock.TYPE, typeValue),
+                            ModelCollector.variant(model,
+                                    getXFromFacing(facingValue) + getUpright(upright, facingValue),
+                                    getYFromFacing(facingValue)));
                 }
             }
         }
 
-        final ItemModelBuilder itemSpecModelBuilder = itemModels()
-                .withExistingParent("post_spec", mcLoc("block/thin_block"));
-        PostType[] values = PostType.values();
+        models.blockState(builder);
+
+        final MateriallyTexturedModelBuilder spec = MateriallyTexturedModelBuilder
+                .withParent(ModelCollector.mcLoc("block/thin_block"));
+        final PostType[] values = PostType.values();
         for (int i = 0; i < values.length; i++) {
-            PostType value = values[i];
-            final ItemModelBuilder.OverrideBuilder overrideBuilder = itemSpecModelBuilder.override();
-            overrideBuilder.predicate(Constants.POST_MODEL_OVERRIDE, i);
-            overrideBuilder.model(itemModels().getExistingFile(modLoc("block/post/post_%s_spec".formatted(value.getSerializedName()))));
-            overrideBuilder.end();
+            spec.override(Constants.POST_MODEL_OVERRIDE, i,
+                    ModelCollector.modLoc("block/post/post_%s_spec".formatted(values[i].getSerializedName())));
         }
+        final Identifier specModel = models.itemModel("post_spec", spec.build());
 
-        final ItemModelBuilder itemModelBuilder = itemModels()
-                .getBuilder(ModBlocks.getInstance().getPost().getRegistryName().getPath()).parent(itemSpecModelBuilder)
-                .customLoader(MateriallyTexturedModelBuilder::new)
-                .end();
-        ModelBuilderUtils.applyDefaultItemTransforms(itemModelBuilder);
-
-
+        models.itemModel(ModBlocks.getInstance().getPost(),
+                ModelCollector.registryPath(ModBlocks.getInstance().getPost()),
+                MateriallyTexturedModelBuilder.withParent(specModel)
+                        .customLoader()
+                        .defaultItemTransforms()
+                        .build());
     }
 
     @Contract(pure = true)
@@ -85,10 +75,8 @@ public class PostBlockStateProvider extends BlockStateProvider {
         };
     }
 
-
     private int getXFromFacing(final Direction facing) {
         return switch (facing) {
-
             case UP -> 180;
             case DOWN -> 0;
             case NORTH -> 0;
@@ -97,18 +85,17 @@ public class PostBlockStateProvider extends BlockStateProvider {
             case EAST -> 0;
         };
     }
-    private int getUpright(final Boolean upright, Direction direction) {
-        if(!upright){
-            if(direction != Direction.DOWN){
-                if (direction != Direction.UP){
+
+    private int getUpright(final Boolean upright, final Direction direction) {
+        if (!upright) {
+            if (direction != Direction.DOWN) {
+                if (direction != Direction.UP) {
                     return 90;
                 }
             }
         }
         return 0;
     }
-
-
 
     @NotNull
     @Override

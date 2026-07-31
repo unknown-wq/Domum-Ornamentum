@@ -101,7 +101,7 @@ public enum ShingleFaceType implements StringRepresentable
     }
 
     /**
-     * ResourceLocation for the wood type's texture, plus a suffix used in texture locations, used in data generator for models
+     * Identifier for the wood type's texture, plus a suffix used in texture locations, used in data generator for models
      *
      * @return textureLocation
      */
@@ -111,7 +111,7 @@ public enum ShingleFaceType implements StringRepresentable
     }
 
     /**
-     * ResourceLocation for the wood type's texture, used in data generator for models
+     * Identifier for the wood type's texture, used in data generator for models
      *
      * @return textureLocation
      */
@@ -121,7 +121,7 @@ public enum ShingleFaceType implements StringRepresentable
     }
 
     /**
-     * ResourceLocation for the face's item, used in data generator for recipes
+     * Identifier for the face's item, used in data generator for recipes
      *
      * @return recipeIngredient
      */

@@ -4,78 +4,76 @@ import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.types.TrapdoorType;
 import com.ldtteam.domumornamentum.block.vanilla.TrapdoorBlock;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
-import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
+import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
+import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
 import com.ldtteam.domumornamentum.util.Constants;
+import net.minecraft.client.data.models.blockstates.ConditionBuilder;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.properties.Half;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
 
 import static net.minecraft.world.level.block.TrapDoorBlock.HALF;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
-public class TrapdoorsBlockStateProvider extends BlockStateProvider
+public class TrapdoorsBlockStateProvider implements IBlockStateSubProvider
 {
-    public TrapdoorsBlockStateProvider(DataGenerator gen, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), Constants.MOD_ID, exFileHelper);
-    }
-
     @Override
-    protected void registerStatesAndModels() {
-        createBlockstateFile(ModBlocks.getInstance().getTrapdoor());
+    public void generate(final ModelCollector models) {
+        createBlockstateFile(models, ModBlocks.getInstance().getTrapdoor());
     }
 
-    private void createBlockstateFile(final TrapdoorBlock trapdoor)
+    private void createBlockstateFile(final ModelCollector models, final TrapdoorBlock trapdoor)
     {
-        final MultiPartBlockStateBuilder builder = getMultipartBuilder(trapdoor);
-        for (Direction facingValue : HORIZONTAL_FACING.getPossibleValues())
+        final MultiPartGenerator builder = models.multiPart(trapdoor);
+        for (final Direction facingValue : HORIZONTAL_FACING.getPossibleValues())
         {
-            for (TrapdoorType typeValue : TrapdoorBlock.TYPE.getPossibleValues())
+            for (final TrapdoorType typeValue : TrapdoorBlock.TYPE.getPossibleValues())
             {
-                for (Half halfValue : HALF.getPossibleValues())
+                for (final Half halfValue : HALF.getPossibleValues())
                 {
-                    for (boolean openValue : OPEN.getPossibleValues())
+                    for (final boolean openValue : OPEN.getPossibleValues())
                     {
-                        builder.part()
-                                .modelFile(models().withExistingParent("block/trapdoor/trapdoor_" + typeValue.getSerializedName(), modLoc("block/trapdoor/trapdoor_" + typeValue.getSerializedName() + "_spec"))
-                                        .customLoader(MateriallyTexturedModelBuilder::new)
-                                        .end())
-                                .uvLock(true)
-                                .rotationY(getYFromFacing(facingValue) + getYFromOpenAndHalf(openValue, halfValue))
-                                .rotationX(getXFromOpenAndHalf(openValue, halfValue))
-                                .addModel()
-                                .condition(HORIZONTAL_FACING, facingValue)
-                                .condition(TrapdoorBlock.TYPE, typeValue)
-                                .condition(HALF, halfValue)
-                                .condition(OPEN, openValue)
-                                .end();
+                        final Identifier model = models.materiallyTextured(
+                                "block/trapdoor/trapdoor_" + typeValue.getSerializedName(),
+                                ModelCollector.modLoc("block/trapdoor/trapdoor_" + typeValue.getSerializedName() + "_spec"));
+
+                        builder.with(
+                                new ConditionBuilder()
+                                        .term(HORIZONTAL_FACING, facingValue)
+                                        .term(TrapdoorBlock.TYPE, typeValue)
+                                        .term(HALF, halfValue)
+                                        .term(OPEN, openValue),
+                                ModelCollector.variant(model,
+                                        getXFromOpenAndHalf(openValue, halfValue),
+                                        getYFromFacing(facingValue) + getYFromOpenAndHalf(openValue, halfValue),
+                                        true));
                     }
                 }
             }
         }
 
-        final ItemModelBuilder itemModelBuilderSpec = itemModels().withExistingParent(ModBlocks.getInstance().getTrapdoor().getRegistryName().getPath() + "_spec", mcLoc("block/thin_block"));
-        ModelBuilderUtils.applyDefaultItemTransforms(itemModelBuilderSpec);
+        models.blockState(builder);
 
+        final String name = ModelCollector.registryPath(trapdoor);
+
+        final MateriallyTexturedModelBuilder spec = MateriallyTexturedModelBuilder
+                .withParent(ModelCollector.mcLoc("block/thin_block"))
+                .defaultItemTransforms();
         for (int i = 0; i < TrapdoorType.values().length; i++) {
             final TrapdoorType type = TrapdoorType.values()[i];
-            itemModelBuilderSpec.override()
-                    .model(itemModels().getExistingFile(modLoc("block/trapdoor/trapdoor_" + type.getSerializedName() + "_spec")))
-                    .predicate(Constants.TRAPDOOR_MODEL_OVERRIDE, i)
-                    .end();
+            spec.override(Constants.TRAPDOOR_MODEL_OVERRIDE, i,
+                    ModelCollector.modLoc("block/trapdoor/trapdoor_" + type.getSerializedName() + "_spec"));
         }
+        final Identifier specModel = models.itemModel(name + "_spec", spec.build());
 
-        final ItemModelBuilder itemModelBuilder = itemModels().getBuilder(ModBlocks.getInstance().getTrapdoor().getRegistryName().getPath())
-                .parent(itemModelBuilderSpec)
-                .customLoader(MateriallyTexturedModelBuilder::new)
-                .end();
-        ModelBuilderUtils.applyDefaultItemTransforms(itemModelBuilder);
+        models.itemModel(trapdoor, name,
+                MateriallyTexturedModelBuilder.withParent(specModel)
+                        .customLoader()
+                        .defaultItemTransforms()
+                        .build());
     }
 
     private int getYFromFacing(final Direction facing)

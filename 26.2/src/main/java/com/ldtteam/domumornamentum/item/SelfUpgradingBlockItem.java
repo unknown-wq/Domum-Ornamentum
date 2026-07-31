@@ -21,7 +21,7 @@ import static com.ldtteam.domumornamentum.util.Constants.TYPE_BLOCK_PROPERTY;
 /**
  * BlockItem with own DFU on tag load/set.
  * <p>
- * TODO(port-26.2): DISABLED — the {@code verifyComponentsAfterLoad(ItemStack)} hook this class was
+ * NOTE(port-26.2): the {@code verifyComponentsAfterLoad(ItemStack)} hook this class was
  * built around is a NeoForge {@code IItemExtension} method. Vanilla 26.2 has no such hook and Fabric's
  * {@code FabricItem} does not add one, so {@link #upgrade(ItemStack)} is no longer called
  * automatically. The migration logic itself is kept and ported so a mixin on

@@ -51,7 +51,7 @@ import java.util.concurrent.CompletableFuture;
  * provider would simply overwrite the first's file. Running everything inside one provider restores the union,
  * because {@code TagsProvider#builder} hands back the same {@code TagBuilder} for a repeated {@link TagKey}.</p>
  */
-public class DomumOrnamentumBlockTagProvider extends FabricTagsProvider.BlockTagsProvider implements IBlockTagSubProvider.Sink {
+public class DomumOrnamentumBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 
     private static final List<IBlockTagSubProvider> SUB_PROVIDERS = List.of(
             new GlobalTagProvider(),
@@ -92,14 +92,12 @@ public class DomumOrnamentumBlockTagProvider extends FabricTagsProvider.BlockTag
 
     @Override
     protected void addTags(final HolderLookup.Provider registries) {
+        // TagsProvider already declares tag(TagKey<T>) with a different return type, so the sub provider sink is a
+        // separate (functional) object rather than this provider itself.
+        final IBlockTagSubProvider.Sink sink = tag -> new BlockTagAppender(builder(tag));
         for (final IBlockTagSubProvider subProvider : SUB_PROVIDERS) {
-            subProvider.addTags(this);
+            subProvider.addTags(sink);
         }
-    }
-
-    @Override
-    public BlockTagAppender tag(final TagKey<Block> tag) {
-        return new BlockTagAppender(builder(tag));
     }
 
     @Override
