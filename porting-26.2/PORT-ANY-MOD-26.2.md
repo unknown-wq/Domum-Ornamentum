@@ -40,7 +40,11 @@
 5. **Запрещённые yarn-имена в 26.x:** `MinecraftClient`, `World`, `ServerWorld`, `Item.Settings`,
    `Block.Settings`, `NbtCompound`, `Text`, `Vec3d`, `DrawContext`, `class_XXXX`, `PlayerEntity`.
    Правильные: `Minecraft`, `Level`, `ServerLevel`, `Item.Properties`, `BlockBehaviour.Properties`,
-   `CompoundTag`, `Component`, `Vec3`, `GuiGraphics`, `Player`.
+   `CompoundTag`, `Component`, `Vec3`, **`GuiGraphicsExtractor`**, `Player`.
+   ⚠ Здесь до порта Domum Ornamentum стояло `GuiGraphics` — **этого класса в 26.2 не существует**:
+   в `/opt/mc-src/net/minecraft/client/gui/` лежит только `GuiGraphicsExtractor`, GUI работает по
+   схеме extract-then-render. Правильную форму всегда содержал `NOTES-C.md` §5; §8 этого файла
+   повторял ту же ошибку и тоже исправлен. Ровно тот случай, ради которого написано правило §9 DO-6.
 6. **Тренировочные данные модели устарели по определению.** Всё в диапазоне 1.21.2 → 26.2
    переписывалось: рендер-стейты, Blaze3D/Vulkan, ValueInput/ValueOutput, ID-holder split.
    Сигнатуру, не подтверждённую в `/opt/mc-src` или в рабочем 26.2-моде на диске, **писать нельзя**.
@@ -284,8 +288,10 @@ javac -nowarn -proc:none -Xmaxerrs 3000 --release 25 -cp "$CP" -d /tmp/out \
 - Никакого сырого OpenGL/`GL11` — только Blaze3D (в 26.2 добавлен бэкенд Vulkan, обратный
   depth-buffer, OIT).
 - `Minecraft.getInstance().setScreen(x)` → `minecraft.gui.setScreen(x)`.
-- `DrawContext`→`GuiGraphics`, `TextRenderer`→`Font`, виджеты → `client.gui.components.*`,
-  лэйауты → `client.gui.layouts.*`.
+- `DrawContext`/`GuiGraphics` → **`GuiGraphicsExtractor`** (класса `GuiGraphics` в 26.2 нет),
+  `TextRenderer`→`Font`, виджеты → `client.gui.components.*`, лэйауты → `client.gui.layouts.*`.
+  Экраны переписаны на extract-then-render: `render(...)` → `extractRenderState(...)`,
+  `renderBg` → `extractBackground`, `renderLabels` → `extractLabels`. Таблица — `NOTES-C.md` §5.
 - Слои рендера **не регистрируются кодом** — определяются по альфе спрайта / `"render_type"` в
   JSON модели. `BlockRenderLayerMap` удалён.
 - Ванильный `@Nullable` — `org.jspecify.annotations.Nullable`; `javax.annotation.Nullable`
