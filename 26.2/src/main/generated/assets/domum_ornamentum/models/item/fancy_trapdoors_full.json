@@ -1,5 +1,5 @@
 {
-  "parent": "domum_ornamentum:item/panel_spec",
+  "parent": "domum_ornamentum:block/trapdoor/fancy/trapdoor_full",
   "display": {
     "firstperson_lefthand": {
       "rotation": [
@@ -102,6 +102,5 @@
         0.0
       ]
     }
-  },
-  "loader": "domum_ornamentum:materially_textured"
+  }
 }

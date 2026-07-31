@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:block/thin_block",
+  "parent": "domum_ornamentum:item/door/fancy/door_creeper_spec",
   "display": {
     "firstperson_lefthand": {
       "rotation": [
@@ -51,13 +51,13 @@
         0.0
       ],
       "scale": [
-        0.625,
-        0.625,
-        0.625
+        0.45,
+        0.45,
+        0.45
       ],
       "translation": [
-        0.0,
-        0.5,
+        -2.0,
+        -4.0,
         0.0
       ]
     },
@@ -102,19 +102,5 @@
         0.0
       ]
     }
-  },
-  "overrides": [
-    {
-      "model": "domum_ornamentum:block/trapdoor/fancy/trapdoor_full_spec",
-      "predicate": {
-        "domum_ornamentum:trapdoor_type": 0.0
-      }
-    },
-    {
-      "model": "domum_ornamentum:block/trapdoor/fancy/trapdoor_creeper_spec",
-      "predicate": {
-        "domum_ornamentum:trapdoor_type": 1.0
-      }
-    }
-  ]
+  }
 }

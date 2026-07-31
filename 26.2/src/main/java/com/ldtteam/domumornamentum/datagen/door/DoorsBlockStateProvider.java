@@ -87,25 +87,15 @@ public class DoorsBlockStateProvider implements IBlockStateSubProvider
             return ModelCollector.variant(model, 0, yRot);
         }, DoorBlock.POWERED));
 
-        final String name = ModelCollector.registryPath(block);
-
-        // A single spec model with a variant aware resolver.
-        final MateriallyTexturedModelBuilder overarchingSpec = MateriallyTexturedModelBuilder.builder()
-                .doorItemTransforms();
-        final DoorType[] values = DoorType.values();
-        for (int i = 0; i < values.length; i++)
-        {
-            overarchingSpec.override(Constants.DOOR_MODEL_OVERRIDE, i,
-                    Constants.resLocDO("item/door/door_" + values[i].getSerializedName() + "_spec"));
-        }
-        final Identifier specModel = models.itemModel(name + "_spec", overarchingSpec.build());
-
-        // The single over arching item model which is loaded by the material manager.
-        models.itemModel(block, name,
-                MateriallyTexturedModelBuilder.withParent(specModel)
-                        .doorItemTransforms()
-                        .customLoader()
-                        .build());
+        // Item: the hand written per-type door item models already carry the geometry, so each case only adds
+        // DO's door display transforms on top. Replaces the dead
+        // models/item/vanilla_doors_compat_spec.json "overrides" block — see ModelCollector#selectingItemModel.
+        models.selectingItemModel(block, DoorBlock.TYPE, DoorType.FULL,
+                type -> models.itemModel("vanilla_doors_compat_" + type.getSerializedName(),
+                        MateriallyTexturedModelBuilder
+                                .withParent(Constants.resLocDO("item/door/door_" + type.getSerializedName() + "_spec"))
+                                .doorItemTransforms()
+                                .build()));
     }
 
     private Function<DoorType, Identifier> createModel(final ModelCollector models,

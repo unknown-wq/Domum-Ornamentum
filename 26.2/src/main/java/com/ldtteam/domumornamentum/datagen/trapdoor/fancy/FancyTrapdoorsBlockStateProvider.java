@@ -6,7 +6,6 @@ import com.ldtteam.domumornamentum.block.types.FancyTrapdoorType;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
 import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
 import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
-import com.ldtteam.domumornamentum.util.Constants;
 import net.minecraft.client.data.models.blockstates.ConditionBuilder;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
@@ -57,23 +56,13 @@ public class FancyTrapdoorsBlockStateProvider implements IBlockStateSubProvider
 
         models.blockState(builder);
 
-        final String name = ModelCollector.registryPath(trapdoor);
-
-        final MateriallyTexturedModelBuilder spec = MateriallyTexturedModelBuilder
-                .withParent(ModelCollector.mcLoc("block/thin_block"))
-                .defaultItemTransforms();
-        final FancyTrapdoorType[] values = FancyTrapdoorType.values();
-        for (int i = 0; i < values.length; i++) {
-            spec.override(Constants.TRAPDOOR_MODEL_OVERRIDE, i,
-                    ModelCollector.modLoc("block/trapdoor/fancy/trapdoor_" + values[i].getSerializedName() + "_spec"));
-        }
-        final Identifier specModel = models.itemModel(name + "_spec", spec.build());
-
-        models.itemModel(trapdoor, name,
-                MateriallyTexturedModelBuilder.withParent(specModel)
-                        .customLoader()
-                        .defaultItemTransforms()
-                        .build());
+        // See TrapdoorsBlockStateProvider / ModelCollector#selectingItemModel.
+        models.selectingItemModel(trapdoor, FancyTrapdoorBlock.TYPE, FancyTrapdoorType.FULL,
+                type -> models.itemModel("fancy_trapdoors_" + type.getSerializedName(),
+                        MateriallyTexturedModelBuilder
+                                .withParent(ModelCollector.modLoc("block/trapdoor/fancy/trapdoor_" + type.getSerializedName()))
+                                .defaultItemTransforms()
+                                .build()));
     }
 
     private int getYFromFacing(final Direction facing)

@@ -1,6 +1,5 @@
 package com.ldtteam.domumornamentum.datagen;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.ldtteam.domumornamentum.datagen.utils.ModelBuilderUtils;
 import com.ldtteam.domumornamentum.util.Constants;
@@ -18,7 +17,11 @@ import net.minecraft.resources.Identifier;
  * }</pre>
  *
  * <p>The {@code loader} key carries {@link Constants#MATERIALLY_TEXTURED_MODEL_LOADER}, exactly as the NeoForge
- * custom loader builder used to emit it, so the 747 already committed JSON files stay byte-compatible.</p>
+ * custom loader builder used to emit it, so the already committed JSON files stay byte-compatible.</p>
+ *
+ * <p>There is deliberately no {@code override(...)} builder any more: item model {@code "overrides"} stopped being
+ * read in 1.21.4 and reproducing it was what made every type-carrying Domum Ornamentum item invisible in the
+ * inventory. The replacement is {@code ModelCollector#selectingItemModel}.</p>
  */
 public final class MateriallyTexturedModelBuilder {
 
@@ -74,27 +77,6 @@ public final class MateriallyTexturedModelBuilder {
      */
     public MateriallyTexturedModelBuilder doorItemTransforms() {
         ModelBuilderUtils.applyDoorItemTransforms(this.json);
-        return this;
-    }
-
-    /**
-     * Replacement for {@code builder.override().predicate(key, value).model(model).end()}.
-     *
-     * <p>Note: item model {@code overrides} were removed from vanilla in 1.21.4 in favour of
-     * {@code assets/<ns>/items/<name>.json} dispatch models. They are reproduced verbatim here because the mod's own
-     * loader (agent C) reads them; vanilla ignores the key.</p>
-     */
-    public MateriallyTexturedModelBuilder override(final Identifier predicate, final float value, final Identifier model) {
-        final JsonArray overrides = this.json.has("overrides")
-                ? this.json.getAsJsonArray("overrides")
-                : new JsonArray();
-        final JsonObject override = new JsonObject();
-        override.addProperty("model", model.toString());
-        final JsonObject predicates = new JsonObject();
-        predicates.addProperty(predicate.toString(), value);
-        override.add("predicate", predicates);
-        overrides.add(override);
-        this.json.add("overrides", overrides);
         return this;
     }
 

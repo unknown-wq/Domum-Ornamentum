@@ -12,6 +12,7 @@ import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyValueList;
 import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelDispatcher;
 import net.minecraft.client.renderer.block.dispatch.Variant;
@@ -267,6 +268,53 @@ public final class ModelCollector {
      */
     public Identifier itemModel(final String name, final JsonObject json) {
         return model("item/" + name, json);
+    }
+
+    /**
+     * Replacement for the dead item-model {@code "overrides"} block: an
+     * {@code assets/domum_ornamentum/items/&lt;name&gt;.json} that dispatches on a blockstate property carried by the
+     * stack.
+     *
+     * <p>Port note (26.2 / Fabric). {@code "overrides"} on an item model stopped being read in 1.21.4, and
+     * NeoForge's {@code ItemProperties.register(item, id, (stack, …) -> ordinal)} that drove it does not exist
+     * either. Both are replaced by the data-driven {@code minecraft:select} item model:</p>
+     *
+     * <pre>{@code
+     * { "model": { "type": "minecraft:select",
+     *              "property": "minecraft:block_state",
+     *              "block_state_property": "type",
+     *              "cases":   [ { "when": "waffle", "model": { "type": "minecraft:model", "model": "…" } }, … ],
+     *              "fallback": { "type": "minecraft:model", "model": "…" } } }
+     * }</pre>
+     *
+     * <p>{@code minecraft:block_state} is the right selector rather than {@code minecraft:component}, because
+     * {@link net.minecraft.client.renderer.item.properties.select.ItemBlockState} reads exactly what Domum Ornamentum
+     * writes: {@code stack.get(DataComponents.BLOCK_STATE).properties().get("type")}
+     * ({@code /opt/mc-src/net/minecraft/client/renderer/item/properties/select/ItemBlockState.java:24-29} against
+     * {@code util/BlockUtils#putPropertyIntoBlockStateTag}). {@code minecraft:component} would hand back the whole
+     * {@code BlockItemStateProperties} map and force whole-map equality.</p>
+     *
+     * <p>Everything is assembled by the vanilla helper
+     * {@code ItemModelUtils.selectBlockItemProperty(Property, fallback, Map)}
+     * ({@code /opt/mc-src/net/minecraft/client/data/models/model/ItemModelUtils.java:176-180}), which derives both
+     * the property name and each case's string value from the {@link Property} itself.</p>
+     */
+    public <T extends Comparable<T>> void selectingItemModel(final Block block,
+                                                             final Property<T> property,
+                                                             final T fallbackValue,
+                                                             final Function<T, Identifier> modelForValue) {
+        final Item item = block.asItem();
+        if (item == Items.AIR) {
+            return;
+        }
+
+        final Map<T, ItemModel.Unbaked> cases = new LinkedHashMap<>();
+        for (final T value : property.getPossibleValues()) {
+            cases.put(value, ItemModelUtils.plainModel(modelForValue.apply(value)));
+        }
+
+        this.generator.itemModelOutput.accept(item, ItemModelUtils.selectBlockItemProperty(
+                property, ItemModelUtils.plainModel(modelForValue.apply(fallbackValue)), cases));
     }
 
     /**

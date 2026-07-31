@@ -1,5 +1,5 @@
 {
-  "parent": "domum_ornamentum:item/vanilla_trapdoors_compat_spec",
+  "parent": "domum_ornamentum:item/door/door_vertically_striped_spec",
   "display": {
     "firstperson_lefthand": {
       "rotation": [
@@ -51,13 +51,13 @@
         0.0
       ],
       "scale": [
-        0.625,
-        0.625,
-        0.625
+        0.45,
+        0.45,
+        0.45
       ],
       "translation": [
-        0.0,
-        0.5,
+        -2.0,
+        -4.0,
         0.0
       ]
     },
@@ -102,6 +102,5 @@
         0.0
       ]
     }
-  },
-  "loader": "domum_ornamentum:materially_textured"
+  }
 }

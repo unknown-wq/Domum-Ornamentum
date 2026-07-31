@@ -82,23 +82,13 @@ public class FancyDoorsBlockStateProvider implements IBlockStateSubProvider
             return ModelCollector.variant(model, 0, yRot);
         }, FancyDoorBlock.POWERED));
 
-        final String name = ModelCollector.registryPath(block);
-
-        final MateriallyTexturedModelBuilder overarchingSpec = MateriallyTexturedModelBuilder.builder()
-                .doorItemTransforms();
-        final FancyDoorType[] values = FancyDoorType.values();
-        for (int i = 0; i < values.length; i++)
-        {
-            overarchingSpec.override(Constants.DOOR_MODEL_OVERRIDE, i,
-                    Constants.resLocDO("item/door/fancy/door_" + values[i].getSerializedName() + "_spec"));
-        }
-        final Identifier specModel = models.itemModel(name + "_spec", overarchingSpec.build());
-
-        models.itemModel(block, name,
-                MateriallyTexturedModelBuilder.withParent(specModel)
-                        .doorItemTransforms()
-                        .customLoader()
-                        .build());
+        // See DoorsBlockStateProvider / ModelCollector#selectingItemModel.
+        models.selectingItemModel(block, FancyDoorBlock.TYPE, FancyDoorType.FULL,
+                type -> models.itemModel("fancy_door_" + type.getSerializedName(),
+                        MateriallyTexturedModelBuilder
+                                .withParent(Constants.resLocDO("item/door/fancy/door_" + type.getSerializedName() + "_spec"))
+                                .doorItemTransforms()
+                                .build()));
     }
 
     private Function<FancyDoorType, Identifier> createModel(final ModelCollector models,

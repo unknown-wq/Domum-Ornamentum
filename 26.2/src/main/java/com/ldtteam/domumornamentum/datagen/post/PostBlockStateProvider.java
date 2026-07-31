@@ -6,7 +6,6 @@ import com.ldtteam.domumornamentum.block.types.PostType;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
 import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
 import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
-import com.ldtteam.domumornamentum.util.Constants;
 import net.minecraft.client.data.models.blockstates.ConditionBuilder;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
@@ -48,21 +47,13 @@ public class PostBlockStateProvider implements IBlockStateSubProvider {
 
         models.blockState(builder);
 
-        final MateriallyTexturedModelBuilder spec = MateriallyTexturedModelBuilder
-                .withParent(ModelCollector.mcLoc("block/thin_block"));
-        final PostType[] values = PostType.values();
-        for (int i = 0; i < values.length; i++) {
-            spec.override(Constants.POST_MODEL_OVERRIDE, i,
-                    ModelCollector.modLoc("block/post/post_%s_spec".formatted(values[i].getSerializedName())));
-        }
-        final Identifier specModel = models.itemModel("post_spec", spec.build());
-
-        models.itemModel(ModBlocks.getInstance().getPost(),
-                ModelCollector.registryPath(ModBlocks.getInstance().getPost()),
-                MateriallyTexturedModelBuilder.withParent(specModel)
-                        .customLoader()
-                        .defaultItemTransforms()
-                        .build());
+        // See ModelCollector#selectingItemModel.
+        models.selectingItemModel(ModBlocks.getInstance().getPost(), PostBlock.TYPE, PostType.PLAIN,
+                type -> models.itemModel("post_" + type.getSerializedName(),
+                        MateriallyTexturedModelBuilder
+                                .withParent(ModelCollector.modLoc("block/post/post_" + type.getSerializedName()))
+                                .defaultItemTransforms()
+                                .build()));
     }
 
     @Contract(pure = true)

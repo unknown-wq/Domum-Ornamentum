@@ -6,7 +6,6 @@ import com.ldtteam.domumornamentum.block.vanilla.TrapdoorBlock;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
 import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
 import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
-import com.ldtteam.domumornamentum.util.Constants;
 import net.minecraft.client.data.models.blockstates.ConditionBuilder;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
@@ -57,23 +56,16 @@ public class TrapdoorsBlockStateProvider implements IBlockStateSubProvider
 
         models.blockState(builder);
 
-        final String name = ModelCollector.registryPath(trapdoor);
-
-        final MateriallyTexturedModelBuilder spec = MateriallyTexturedModelBuilder
-                .withParent(ModelCollector.mcLoc("block/thin_block"))
-                .defaultItemTransforms();
-        for (int i = 0; i < TrapdoorType.values().length; i++) {
-            final TrapdoorType type = TrapdoorType.values()[i];
-            spec.override(Constants.TRAPDOOR_MODEL_OVERRIDE, i,
-                    ModelCollector.modLoc("block/trapdoor/trapdoor_" + type.getSerializedName() + "_spec"));
-        }
-        final Identifier specModel = models.itemModel(name + "_spec", spec.build());
-
-        models.itemModel(trapdoor, name,
-                MateriallyTexturedModelBuilder.withParent(specModel)
-                        .customLoader()
-                        .defaultItemTransforms()
-                        .build());
+        // Item: one small model per type (geometry inherited from the block model, plus DO's own display
+        // transforms) selected by the "type" blockstate property carried on the stack. Replaces the dead
+        // models/item/vanilla_trapdoors_compat_spec.json "overrides" block — see
+        // ModelCollector#selectingItemModel.
+        models.selectingItemModel(trapdoor, TrapdoorBlock.TYPE, TrapdoorType.FULL,
+                type -> models.itemModel("vanilla_trapdoors_compat_" + type.getSerializedName(),
+                        MateriallyTexturedModelBuilder
+                                .withParent(ModelCollector.modLoc("block/trapdoor/trapdoor_" + type.getSerializedName()))
+                                .defaultItemTransforms()
+                                .build()));
     }
 
     private int getYFromFacing(final Direction facing)

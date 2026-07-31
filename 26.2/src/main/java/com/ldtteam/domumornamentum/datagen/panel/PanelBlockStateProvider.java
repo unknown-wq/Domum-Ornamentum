@@ -2,11 +2,10 @@ package com.ldtteam.domumornamentum.datagen.panel;
 
 import com.ldtteam.domumornamentum.block.ModBlocks;
 import com.ldtteam.domumornamentum.block.types.TrapdoorType;
-import com.ldtteam.domumornamentum.block.vanilla.TrapdoorBlock;
+import com.ldtteam.domumornamentum.block.decorative.PanelBlock;
 import com.ldtteam.domumornamentum.datagen.MateriallyTexturedModelBuilder;
 import com.ldtteam.domumornamentum.datagen.utils.IBlockStateSubProvider;
 import com.ldtteam.domumornamentum.datagen.utils.ModelCollector;
-import com.ldtteam.domumornamentum.util.Constants;
 import net.minecraft.client.data.models.blockstates.ConditionBuilder;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.core.Direction;
@@ -26,7 +25,7 @@ public class PanelBlockStateProvider implements IBlockStateSubProvider {
         final MultiPartGenerator builder = models.multiPart(ModBlocks.getInstance().getPanel());
 
         for (final Direction facingValue : HORIZONTAL_FACING.getPossibleValues()) {
-            for (final TrapdoorType typeValue : TrapdoorBlock.TYPE.getPossibleValues()) {
+            for (final TrapdoorType typeValue : PanelBlock.TYPE.getPossibleValues()) {
                 for (final Half halfValue : HALF.getPossibleValues()) {
                     for (final boolean openValue : OPEN.getPossibleValues()) {
                         final Identifier model = models.materiallyTextured(
@@ -36,7 +35,7 @@ public class PanelBlockStateProvider implements IBlockStateSubProvider {
                         builder.with(
                                 new ConditionBuilder()
                                         .term(HORIZONTAL_FACING, facingValue)
-                                        .term(TrapdoorBlock.TYPE, typeValue)
+                                        .term(PanelBlock.TYPE, typeValue)
                                         .term(HALF, halfValue)
                                         .term(OPEN, openValue),
                                 ModelCollector.variant(model,
@@ -50,21 +49,14 @@ public class PanelBlockStateProvider implements IBlockStateSubProvider {
 
         models.blockState(builder);
 
-        final MateriallyTexturedModelBuilder spec = MateriallyTexturedModelBuilder
-                .withParent(ModelCollector.mcLoc("block/thin_block"));
-        final TrapdoorType[] values = TrapdoorType.values();
-        for (int i = 0; i < values.length; i++) {
-            spec.override(Constants.TRAPDOOR_MODEL_OVERRIDE, i,
-                    ModelCollector.modLoc("block/panel/panel_%s_spec".formatted(values[i].getSerializedName())));
-        }
-        final Identifier specModel = models.itemModel("panel_spec", spec.build());
-
-        models.itemModel(ModBlocks.getInstance().getPanel(),
-                ModelCollector.registryPath(ModBlocks.getInstance().getPanel()),
-                MateriallyTexturedModelBuilder.withParent(specModel)
-                        .customLoader()
-                        .defaultItemTransforms()
-                        .build());
+        // See ModelCollector#selectingItemModel: the old models/item/panel_spec.json "overrides" block is dead
+        // in 26.2, so the type is dispatched through a minecraft:select item model instead.
+        models.selectingItemModel(ModBlocks.getInstance().getPanel(), PanelBlock.TYPE, TrapdoorType.FULL,
+                type -> models.itemModel("panel_" + type.getSerializedName(),
+                        MateriallyTexturedModelBuilder
+                                .withParent(ModelCollector.modLoc("block/panel/panel_" + type.getSerializedName()))
+                                .defaultItemTransforms()
+                                .build()));
     }
 
     @Contract(pure = true)

@@ -359,6 +359,119 @@ public Appender addTag(TagKey<T> tag) {
 
 ---
 
+## 10a. Item-модели 1.21.4+ — самая дорогая ломка диапазона (и почему предмет становится невидимым)
+
+Стоила живого бага: **все предметы Domum Ornamentum с вариантами рисовались пустым слотом** — тултип
+есть, геометрии нет. Блоки при этом ставились и выглядели правильно, то есть блочный конвейер был цел.
+
+### Что именно умерло
+- **`"overrides"` в `models/item/*.json`** больше не читается (с 1.21.4). Ключ не вызывает ошибки —
+  его просто игнорируют.
+- **`ItemProperties.register(item, id, (stack, level, entity, seed) -> float)`**, который эти
+  `overrides` и питал, в 26.2 отсутствует как класс.
+- Итог для мода, портированного «байт-в-байт по оракулу»: файл вида
+  ```json
+  { "parent": "minecraft:block/thin_block",
+    "overrides": [ {"model": "…/panel_boss_spec", "predicate": {"domum_ornamentum:trapdoor_type": 0.0}}, … ] }
+  ```
+  теряет **всю** геометрию: собственных `elements` у него нет, `minecraft:block/thin_block` —
+  абстрактный родитель без геометрии, а `overrides` мёртв. Рисовать нечего → прозрачный слот.
+  **«Совпало с оракулом» здесь означает «воспроизвели мёртвый формат».**
+
+### Как быстро найти все такие предметы, не запуская игру
+Прогнать цепочку `parent` каждой item-модели и посмотреть, чем она заканчивается. Ломаными
+считаются те, что упираются в абстрактного ванильного родителя
+(`minecraft:block/thin_block`, `minecraft:block/block`) или в файл вообще без `parent` и без `elements`:
+
+```python
+ABSTRACT = {'minecraft:block/thin_block', 'minecraft:block/block'}
+def chain(mid):
+    cur = mid
+    for _ in range(12):
+        d = load(cur)                       # из resources ∪ выхода датагена
+        if d is None:      return cur       # ванильная или отсутствующая
+        if 'elements' in d: return 'OK'
+        if 'parent' not in d: return 'NO-GEOMETRY ' + str(sorted(d))
+        cur = d['parent']
+```
+У Domum Ornamentum из 104 item-моделей так вскрылось ровно 6 (+ их `_spec`-спутники) — и это в точности
+те 6 предметов, для которых в 26.1 регистрировался `ItemProperties`. Совпадение не случайно: сломано
+ровно то, что зависело от `overrides`.
+
+### Замена: `minecraft:select` в item-model-definition
+
+`assets/<ns>/items/<item_id>.json`:
+```json
+{ "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:block_state",
+    "block_state_property": "type",
+    "cases": [ { "when": "waffle",
+                 "model": { "type": "minecraft:model", "model": "domum_ornamentum:item/panel_waffle" } }, … ],
+    "fallback": { "type": "minecraft:model", "model": "domum_ornamentum:item/panel_full" } } }
+```
+Точные имена полей (не из документации, а из кодеков):
+- `ClientItem.CODEC` → верхний уровень `{"model": …}`
+  (`/opt/mc-src/net/minecraft/client/renderer/item/ClientItem.java:13-17`);
+- `ItemModels.CODEC` — диспатч по `"type"`, список зарегистрированных типов:
+  `empty`, `model`, `range_dispatch`, `special`, `composite`, `bundle/selected_item`, `select`, `condition`
+  (`.../item/ItemModels.java:20-30`);
+- `SelectItemModel.Unbaked.MAP_CODEC` → `transformation?` + инлайновый switch + `fallback?`
+  (`.../item/SelectItemModel.java:73-80`);
+- `UnbakedSwitch.MAP_CODEC = SelectItemModelProperties.CODEC.dispatchMap("property", …)` → поле `"property"`
+  (`:103`), список свойств — `.../properties/select/SelectItemModelProperties.java:20-31`;
+- поле `"cases"` и внутри каждого — `"when"` (одно значение **или** список, `compactListCodec`) и `"model"`
+  (`SelectItemModelProperty.Type#createCasesFieldCodec` `:42-44`, `SelectItemModel.SwitchCase#codec` `:59-67`).
+
+### `minecraft:block_state` или `minecraft:component`?
+Оба существуют, выбирать надо по тому, **где реально лежит значение**:
+- `ItemBlockState` (`"property": "minecraft:block_state"`, поле `"block_state_property"`) читает
+  `stack.get(DataComponents.BLOCK_STATE).properties().get(<имя>)` и отдаёт **строку**
+  (`.../properties/select/ItemBlockState.java:24-29`);
+- `ComponentContents` (`"property": "minecraft:component"`, поле `"component"`) отдаёт **значение компонента
+  целиком**, и сравнение идёт по нему же (`.../properties/select/ComponentContents.java:22-37`).
+
+Если мод, как DO, пишет вариант через `stack.update(DataComponents.BLOCK_STATE, …, props -> props.with(property, value))`,
+то нужен именно `block_state`: `component` заставил бы сравнивать целиком карту `BlockItemStateProperties`.
+
+### Не собирать JSON руками — есть ванильный хелпер
+```java
+ItemModelUtils.selectBlockItemProperty(Property<T> property,
+                                       ItemModel.Unbaked fallback,
+                                       Map<T, ItemModel.Unbaked> cases)
+```
+(`/opt/mc-src/net/minecraft/client/data/models/model/ItemModelUtils.java:176-180`) — сам берёт имя свойства
+(`property.getName()`) и сериализованное имя каждого значения (`property.getName(value)`), сортирует кейсы
+и строит `new ItemBlockState(...)`. Рядом: `select(...)`, `when(value, model)`, `rangeSelect(...)`,
+`condition/hasComponent`, `inOverworld`, `isXmas`.
+
+### Грабля с display-трансформами
+`"cases"` подставляет **модель целиком**, вместе с её `display`
+(`ModelRenderProperties.fromResolvedModel` → `resolvedModel.getTopTransforms()`,
+`/opt/mc-src/net/minecraft/client/renderer/item/ModelRenderProperties.java:14-17`). Если направить кейс
+прямо на блочную модель, у которой `display` нет, предмет **станет виден, но нарисуется неповёрнутым**.
+Дешёвое решение — на каждый вариант генерировать крошечную item-модель
+`{"parent": "<блочная модель варианта>", "display": {…}}` и указывать в кейсе её.
+(В старом `overrides`-мире это тоже терялось — там кейс тоже подменял модель целиком, — так что
+трансформы заодно чинятся.)
+
+### Блоки, у которых нет своего провайдера, `items/*.json` не получают вообще
+Ванильный автозаполнитель (§10) срабатывает только для блоков, обработанных **этим** провайдером
+(фильтр `processedBlocks` в `ModelProviderItemInfoCollectorMixin`). Блок с рукописным blockstate'ом
+мимо датагена останется совсем без item-definition и нарисуется чёрно-фиолетовым «missing model».
+Для таких надо явно звать `itemModelOutput.accept(item, ItemModelUtils.plainModel(<рукописная модель>))`.
+
+**Итоговая шпаргалка ломки:**
+
+| 1.20/NeoForge | 26.2 |
+|---|---|
+| `models/item/x.json` → `"overrides": [{"predicate": {"mod:p": n}, "model": …}]` | `assets/<ns>/items/x.json` → `{"model":{"type":"minecraft:select", …}}` |
+| `ItemProperties.register(item, id, fn)` | ничего: свойство выбирается декларативно из `SelectItemModelProperties` |
+| `predicate` по float-ординалу | `"when"` по строковому значению blockstate-свойства или по значению компонента |
+| модель предмета = `models/item/x.json` | модель предмета = `items/x.json`, а `models/item/x.json` — лишь геометрия, на которую он ссылается |
+
+---
+
 ## 11. Обвязка сборки
 
 - `fabricApi { configureDataGeneration { client = true } }` — `client = true` обязателен, иначе
@@ -390,8 +503,8 @@ public Appender addTag(TagKey<T> tag) {
 - **Item-model-definition (`assets/<ns>/items/<id>.json`)** обязателен с 1.21.4. Мод, портируемый
   с NeoForge 26.1, их скорее всего не содержит вовсе: NeoForge держал совместимость со старым
   `models/item/<id>.json`. Отсутствие файла не ломает сервер, но в клиенте предмет — «отсутствующая модель».
-- **`"overrides"` в item-моделях мёртв** с 1.21.4. Ключ не вызывает ошибки, его просто никто не читает;
-  замена — `{"model":{"type":"minecraft:select", …}}` в item-model-definition.
+- **`"overrides"` в item-моделях мёртв** с 1.21.4. Ключ не вызывает ошибки, его просто никто не читает —
+  и именно поэтому баг молчаливый: предмет становится невидим. Разбор целиком — §10a.
 - **`DataProvider` сортирует ключи JSON** (`GsonHelper.writeValue(writer, root, KEY_COMPARATOR)`,
   `/opt/mc-src/net/minecraft/data/DataProvider.java:88`). Перегенерённые файлы будут отличаться от
   NeoForge-овских порядком ключей — это нормально и на diff-сверку с «оракулом» надо делать поправку.
