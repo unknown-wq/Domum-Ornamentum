@@ -29,6 +29,7 @@ import net.minecraft.data.DataGenerator;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import net.minecraft.world.level.block.Blocks;
 
 public class GlobalLanguageProvider extends LanguageProvider
 {

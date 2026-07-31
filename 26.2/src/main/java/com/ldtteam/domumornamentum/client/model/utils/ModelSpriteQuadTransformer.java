@@ -2,7 +2,7 @@ package com.ldtteam.domumornamentum.client.model.utils;
 
 import com.ldtteam.domumornamentum.util.SingleBlockLevelReader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;

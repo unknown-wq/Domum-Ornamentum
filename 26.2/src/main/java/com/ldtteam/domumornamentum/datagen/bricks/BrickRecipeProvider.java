@@ -13,6 +13,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.world.level.block.Blocks;
 
 public class BrickRecipeProvider extends RecipeProvider {
 

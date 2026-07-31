@@ -6,6 +6,7 @@ import com.ldtteam.domumornamentum.client.model.data.MaterialTextureData;
 import net.minecraft.core.component.DataComponentType;
 
 import java.util.function.Supplier;
+import net.minecraft.core.Holder;
 
 /**
  * The central DO api.

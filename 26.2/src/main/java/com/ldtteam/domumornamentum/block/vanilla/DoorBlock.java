@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Objects;
 
 import static net.minecraft.world.level.block.Blocks.OAK_PLANKS;
+import net.minecraft.world.level.block.Blocks;
 
 public class DoorBlock extends AbstractBlockDoor<DoorBlock> implements IMateriallyTexturedBlock, ICachedItemGroupBlock, EntityBlock
 {

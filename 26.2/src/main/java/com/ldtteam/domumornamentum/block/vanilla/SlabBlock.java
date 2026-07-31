@@ -37,6 +37,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 import static net.minecraft.world.level.block.Blocks.OAK_PLANKS;
+import net.minecraft.world.level.block.Blocks;
 
 public class SlabBlock extends AbstractBlockSlab<SlabBlock> implements IMateriallyTexturedBlock, EntityBlock, ICachedItemGroupBlock
 {

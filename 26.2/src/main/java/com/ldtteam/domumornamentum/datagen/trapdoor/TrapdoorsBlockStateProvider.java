@@ -18,6 +18,7 @@ import org.jetbrains.annotations.NotNull;
 import static net.minecraft.world.level.block.TrapDoorBlock.HALF;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public class TrapdoorsBlockStateProvider extends BlockStateProvider
 {

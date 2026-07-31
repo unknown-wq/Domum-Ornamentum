@@ -19,6 +19,7 @@ import org.jetbrains.annotations.NotNull;
 import static com.ldtteam.domumornamentum.block.AbstractPanelBlockTrapdoor.HALF;
 import static com.ldtteam.domumornamentum.block.AbstractPanelBlockTrapdoor.OPEN;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public class PanelBlockStateProvider extends BlockStateProvider {
 

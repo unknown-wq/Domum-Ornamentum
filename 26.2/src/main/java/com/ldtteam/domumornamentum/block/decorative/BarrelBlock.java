@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Decorative barrel block

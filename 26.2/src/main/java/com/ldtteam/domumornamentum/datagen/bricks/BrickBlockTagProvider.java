@@ -12,6 +12,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.world.level.block.Blocks;
 
 public class BrickBlockTagProvider extends BlockTagsProvider
 {

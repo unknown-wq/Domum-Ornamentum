@@ -18,6 +18,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.stream.IntStream;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * This class an almost exact 1:1 copy of the {@link StairBlock}, so we can override stair connecting behaviour

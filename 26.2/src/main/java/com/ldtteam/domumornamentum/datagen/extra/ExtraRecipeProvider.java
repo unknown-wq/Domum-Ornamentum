@@ -13,6 +13,7 @@ import net.minecraft.world.item.DyeItem;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.world.level.block.Blocks;
 
 public class ExtraRecipeProvider extends RecipeProvider
 {
