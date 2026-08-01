@@ -66,7 +66,12 @@ public class FenceBlock extends AbstractBlockFence<FenceBlock> implements IMater
     @Override
     public void resetCache()
     {
-        fillItemGroupCache.clear();
+        // guarded like the population in IMateriallyTexturedBlock#fillDOItemCategory: the cache
+        // is read from both the render thread and the server thread.
+        synchronized (fillItemGroupCache)
+        {
+            fillItemGroupCache.clear();
+        }
     }
 
     @Override

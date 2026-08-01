@@ -59,6 +59,8 @@ public final class ModBlocks implements IModBlocks {
 
     private static final ModBlocks INSTANCE = new ModBlocks();
 
+    private static final Object ITEM_GROUP_LOCK = new Object();
+
     private static final Supplier<ArchitectsCutterBlock> ARCHITECTS_CUTTER;
     private static final Supplier<ShingleBlock> SHINGLE;
     private static final Supplier<ShingleBlock> SHINGLE_FLAT;
@@ -142,8 +144,13 @@ public final class ModBlocks implements IModBlocks {
 
     /**
      * Specific item groups.
+     * <p>
+     * Published as a whole by {@link #getOrComputeItemGroups()} once it is complete, never filled in place:
+     * the Architect's Cutter reads this from the server thread ({@code ArchitectsCutterContainer}) and from
+     * the render thread ({@code ArchitectsCutterScreen}) at the same time on a single player world. Filling a
+     * plain {@link TreeMap} from both at once corrupted it and duplicated every variant.
      */
-    public Map<Identifier, List<ItemStack>> itemGroups = new TreeMap<>();
+    public volatile Map<Identifier, List<ItemStack>> itemGroups = Map.of();
 
     /**
      * Private constructor to hide the implicit public one.
@@ -375,12 +382,25 @@ public final class ModBlocks implements IModBlocks {
      */
     public Map<Identifier, List<ItemStack>> getOrComputeItemGroups()
     {
-        if (itemGroups.isEmpty())
+        Map<Identifier, List<ItemStack>> groups = itemGroups;
+        if (!groups.isEmpty())
         {
+            return groups;
+        }
+
+        synchronized (ITEM_GROUP_LOCK)
+        {
+            groups = itemGroups;
+            if (!groups.isEmpty())
+            {
+                return groups;
+            }
+
+            final Map<Identifier, List<ItemStack>> computed = new TreeMap<>();
             BuiltInRegistries.ITEM.forEach(item -> {
                 if (item instanceof IDoItem)
                 {
-                    final List<ItemStack> itemList = itemGroups.getOrDefault(((IDoItem) item).getGroup(), new ArrayList<>());
+                    final List<ItemStack> itemList = computed.computeIfAbsent(((IDoItem) item).getGroup(), k -> new ArrayList<>());
                     if (item instanceof BlockItem blockitem && blockitem.getBlock() instanceof IMateriallyTexturedBlock texturedBlock) {
                         if (blockitem.getBlock() instanceof ICachedItemGroupBlock cachedItemGroupBlock)
                         {
@@ -397,11 +417,12 @@ public final class ModBlocks implements IModBlocks {
                             itemList.add(process(new ItemStack(item), texturedBlock));
                         }
                     }
-                    itemGroups.put(((IDoItem) item).getGroup(), itemList);
                 }
             });
+
+            itemGroups = computed;
+            return computed;
         }
-        return itemGroups;
     }
 
     private ItemStack process(final ItemStack stack, final IMateriallyTexturedBlock block)

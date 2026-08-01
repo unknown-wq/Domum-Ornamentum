@@ -72,7 +72,12 @@ public class StairBlock extends net.minecraft.world.level.block.StairBlock imple
     @Override
     public void resetCache()
     {
-        fillItemGroupCache.clear();
+        // guarded like the population in IMateriallyTexturedBlock#fillDOItemCategory: the cache
+        // is read from both the render thread and the server thread.
+        synchronized (fillItemGroupCache)
+        {
+            fillItemGroupCache.clear();
+        }
     }
 
     @Override
