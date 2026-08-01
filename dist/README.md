@@ -13,7 +13,7 @@ ported from are in `../26.1/` and `../1.21.1/`.
 | Java | 25 |
 | Requires | Fabric API 0.154.2+26.2 or newer |
 | Environment | client **and** dedicated server |
-| sha256 | `cfbd547a45b1fd363ad7b3fda0c57b1a2b798f15e6f9e0e0b88060580e18310d` |
+| sha256 | `53d8c19ec641e0d33773096db86f80d77f122a5516e01a4aabddf5df9e73267e` |
 
 Install: drop the jar and Fabric API into the `mods/` folder of a Fabric 26.2 profile or server.
 

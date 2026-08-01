@@ -13,6 +13,14 @@ base {
 repositories {
 }
 
+loom {
+	// Compile-time half of the access widener: Loom widens the vanilla classes before javac reads
+	// them. The runtime half is the "accessWidener" key in src/main/resources/fabric.mod.json —
+	// without it a dev run still works (the classes are already widened here) while a real client
+	// throws IllegalAccessError, so the two must always be changed together.
+	accessWidenerPath = file('src/main/resources/domum_ornamentum.accesswidener')
+}
+
 fabricApi {
 	configureDataGeneration {
 		client = true

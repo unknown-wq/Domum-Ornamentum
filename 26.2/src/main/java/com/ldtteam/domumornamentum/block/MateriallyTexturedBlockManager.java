@@ -24,28 +24,40 @@ public final class MateriallyTexturedBlockManager implements IMateriallyTextured
     {
     }
 
-    private List<IMateriallyTexturedBlock> blocks = Lists.newArrayList();
-    private int maxTexturableComponentCount = -1;
+    /**
+     * Lazily computed and then immutable. Both fields are published together, and only once the list is
+     * complete: the Architect's Cutter asks for these from the render thread and from the server thread at
+     * the same time on a single player world, and a half-built list would have been observable — see
+     * {@link IMateriallyTexturedBlock#fillDOItemCategory} for the same defect where it was actually reported.
+     */
+    private volatile List<IMateriallyTexturedBlock> blocks = Lists.newArrayList();
+    private volatile int maxTexturableComponentCount = -1;
 
     @Override
     public int getMaxTexturableComponentCount() {
-        if (this.maxTexturableComponentCount >= 0)
-            return this.maxTexturableComponentCount;
+        final int known = this.maxTexturableComponentCount;
+        if (known >= 0)
+            return known;
 
-        if (this.blocks.isEmpty()) {
-            this.blocks = StreamSupport.stream(BuiltInRegistries.BLOCK.spliterator(), false)
+        synchronized (this) {
+            if (this.maxTexturableComponentCount >= 0)
+                return this.maxTexturableComponentCount;
+
+            final List<IMateriallyTexturedBlock> found = StreamSupport.stream(BuiltInRegistries.BLOCK.spliterator(), false)
               .filter(IMateriallyTexturedBlock.class::isInstance)
               .map(IMateriallyTexturedBlock.class::cast)
               .collect(Collectors.toList());
+
+            final int count = found.stream()
+              .map(IMateriallyTexturedBlock::getComponents)
+              .mapToInt(Collection::size)
+              .max()
+              .orElse(0);
+
+            this.blocks = List.copyOf(found);
+            this.maxTexturableComponentCount = count;
+            return count;
         }
-
-        this.maxTexturableComponentCount = this.blocks.stream()
-          .map(IMateriallyTexturedBlock::getComponents)
-          .mapToInt(Collection::size)
-          .max()
-          .orElse(0);
-
-        return this.maxTexturableComponentCount;
     }
 
     @Override

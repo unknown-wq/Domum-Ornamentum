@@ -77,25 +77,15 @@ public class FancyDoorBlock extends AbstractBlockDoor<FancyDoorBlock> implements
     @Override
     public void fillItemCategory(final @NotNull NonNullList<ItemStack> items)
     {
-        if (!fillItemGroupCache.isEmpty()) {
-            items.addAll(fillItemGroupCache);
-            return;
-        }
-
-        try {
+        fillDOItemCategory(this, items, fillItemGroupCache, out -> {
             for (final FancyDoorType fancyDoorType : FancyDoorType.values())
             {
                 final ItemStack result = new ItemStack(this);
                 BlockUtils.putPropertyIntoBlockStateTag(result, TYPE, fancyDoorType);
 
-                fillItemGroupCache.add(result);
+                out.add(result);
             }
-        } catch (IllegalStateException exception)
-        {
-            //Ignored. Thrown during start up.
-        }
-
-        items.addAll(fillItemGroupCache);
+        });
     }
 
     @Override
@@ -123,7 +113,12 @@ public class FancyDoorBlock extends AbstractBlockDoor<FancyDoorBlock> implements
     @Override
     public void resetCache()
     {
-        fillItemGroupCache.clear();
+        // guarded like the population in IMateriallyTexturedBlock#fillDOItemCategory: the cache
+        // is read from both the render thread and the server thread.
+        synchronized (fillItemGroupCache)
+        {
+            fillItemGroupCache.clear();
+        }
     }
 
 
