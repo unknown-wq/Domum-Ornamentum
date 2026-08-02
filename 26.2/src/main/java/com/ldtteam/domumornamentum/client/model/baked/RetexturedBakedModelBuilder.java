@@ -66,6 +66,15 @@ public class RetexturedBakedModelBuilder
 
     /**
      * Resolves (and caches) the replacement table for one material set.
+     * <p>
+     * The hit is served before the loader is written, because {@code Cache#get(K, Callable)} takes a
+     * <em>capturing</em> lambda here ({@code textureData} plus {@code modelSet}) and a capturing lambda is a
+     * fresh object on every evaluation - {@code LambdaMetafactory} only hands out a singleton for the
+     * non-capturing case. This method is called up to three times per block per chunk-section rebuild
+     * ({@link MateriallyTexturedBakedModel#emitQuads}, {@code #materialFlags}, {@code #particleMaterial}), so
+     * that allocation was being paid on the hit path, which is where essentially every call lands. Miss
+     * behaviour is unchanged: still one atomic load through the cache, so two threads racing on the same
+     * material set still build one instance.
      */
     public static RetexturedBakedModelBuilder resolve(final MaterialTextureData textureData)
     {
@@ -74,6 +83,12 @@ public class RetexturedBakedModelBuilder
         {
             CACHE.invalidateAll();
             cachedAgainst = modelSet;
+        }
+
+        final RetexturedBakedModelBuilder hit = CACHE.getIfPresent(textureData);
+        if (hit != null)
+        {
+            return hit;
         }
 
         try
@@ -158,21 +173,24 @@ public class RetexturedBakedModelBuilder
             return null;
         }
 
-        Material.Baked material = replacement.materialFor(cullFace);
-        if (material == null)
+        // The returned record used to be minted here, which put one allocation on the per-quad path:
+        // MateriallyTexturedBakedModel#emitPart calls this once for every BakedQuad of every part of every
+        // DO block in a rebuilt chunk section. Both of its fields are constant for a given (sprite, face)
+        // pair - the material comes out of the fixed per-face table below and the state is a field of this
+        // very entry - so the whole record is now built once, in resolveReplacement, and only handed out
+        // here. The record is immutable and the callers (ModelSpriteQuadTransformer#retexture,
+        // MateriallyTexturedBakedModel#particleMaterial) only read it, so sharing one instance across quads
+        // is observationally identical to minting a fresh one.
+        ModelSpriteQuadTransformerData data = replacement.dataFor(cullFace);
+        if (data == null)
         {
-            material = replacement.materialFor(quadFace);
+            data = replacement.dataFor(quadFace);
         }
-        if (material == null)
+        if (data == null)
         {
-            material = replacement.fallback();
+            data = replacement.fallback();
         }
-        if (material == null)
-        {
-            return null;
-        }
-
-        return new ModelSpriteQuadTransformerData(material, replacement.state());
+        return data;
     }
 
     /**
@@ -238,22 +256,38 @@ public class RetexturedBakedModelBuilder
             animated = fallback.sprite().contents().isAnimated();
         }
 
-        return new ReplacementModelData(perFace, fallback, state, translucent, animated);
+        // Pre-wrap every resolved sprite into the record the per-quad path hands out, so that path stays
+        // allocation free. Done here because this whole method already runs once per material set and is
+        // behind the cache in resolve(...).
+        final ModelSpriteQuadTransformerData[] perFaceData = new ModelSpriteQuadTransformerData[FACE_SLOTS];
+        for (int slot = 0; slot < FACE_SLOTS; slot++)
+        {
+            if (perFace[slot] != null)
+            {
+                perFaceData[slot] = new ModelSpriteQuadTransformerData(perFace[slot], state);
+            }
+        }
+
+        return new ReplacementModelData(perFaceData,
+          new ModelSpriteQuadTransformerData(fallback, state),
+          state,
+          translucent,
+          animated);
     }
 
     /**
-     * @param perFace   sprite per cull-face bucket, indexed by {@link Direction#get3DDataValue()} with the
+     * @param perFace   replacement per cull-face bucket, indexed by {@link Direction#get3DDataValue()} with the
      *                  last slot holding the "no cull face" bucket; entries may be {@code null}
-     * @param fallback  sprite to use when the requested bucket is empty
+     * @param fallback  replacement to use when the requested bucket is empty, never {@code null}
      */
     private record ReplacementModelData(
-      Material.Baked[] perFace,
-      Material.Baked fallback,
+      ModelSpriteQuadTransformerData[] perFace,
+      ModelSpriteQuadTransformerData fallback,
       BlockState state,
       boolean translucent,
       boolean animated)
     {
-        private Material.@Nullable Baked materialFor(final @Nullable Direction face)
+        private @Nullable ModelSpriteQuadTransformerData dataFor(final @Nullable Direction face)
         {
             return this.perFace[face == null ? NULL_FACE_SLOT : face.get3DDataValue()];
         }
