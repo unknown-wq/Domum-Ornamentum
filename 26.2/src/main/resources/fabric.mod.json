@@ -3,15 +3,18 @@
   "id": "domum_ornamentum",
   "version": "${version}",
 
-  "name": "Domum Ornamentum",
-  "description": "Decorative building blocks: timber frames, shingles, paper walls, bricks and materially textured variants of the vanilla shapes.",
+  "name": "Domum Ornamentum Fabric 26.2 (Unofficial)",
+  "description": "An unofficial port of Domum Ornamentum to the Fabric loader on Minecraft 26.2. Decorative building blocks: timber frames, shingles, paper walls, bricks and materially textured variants of the vanilla shapes. The mod itself is the work of the LDT Team; this port is not affiliated with, endorsed by or supported by them.",
   "authors": [
     "LDT Team"
   ],
+  "contributors": [
+    "unknown-wq (Fabric 26.2 port)"
+  ],
   "contact": {
-    "homepage": "https://www.curseforge.com/minecraft/mc-mods/domum-ornamentum",
-    "sources": "https://github.com/ldtteam/Domum-Ornamentum",
-    "issues": "https://github.com/ldtteam/Domum-Ornamentum/issues"
+    "homepage": "https://github.com/unknown-wq/Domum-Ornamentum",
+    "sources": "https://github.com/unknown-wq/Domum-Ornamentum",
+    "issues": "https://github.com/unknown-wq/Domum-Ornamentum/issues/new/choose"
   },
 
   "license": "GPL-3.0-only",
