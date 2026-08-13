@@ -13,7 +13,7 @@ ported from are in `../26.1/` and `../1.21.1/`.
 | Java | 25 |
 | Requires | Fabric API 0.154.2+26.2 or newer |
 | Environment | client **and** dedicated server |
-| sha256 | `53d8c19ec641e0d33773096db86f80d77f122a5516e01a4aabddf5df9e73267e` |
+| sha256 | `2e11ee0d4a1553f6a7a2ad7e337ca33433f56fd93b1d6acea9e765fb01c69763` |
 
 Install: drop the jar and Fabric API into the `mods/` folder of a Fabric 26.2 profile or server.
 
@@ -61,6 +61,16 @@ Read these before filing a bug — they are decisions, not regressions. The full
 
 ## Verification status
 
+- **The pillar models no longer leave texture slots dangling.** The twelve `*_spec` pillar models
+  inherited `minecraft:block/cube_all`, which binds all six faces and the particle to `#all`, while
+  replacing its `elements` and defining only `column`/`base`/`capital`/`particle` — so `#all` was
+  never resolved and the client logged `Unresolved texture references … #south-> #all` for every
+  pillar model and for the three pillar items that inherit them. They now parent
+  `minecraft:block/block`, which carries the display transforms and `gui_light` without the six face
+  slots. Audited statically against this jar with MineColonies' `model_atlas_audit.py`
+  (`NS=domum_ornamentum`), which resolves models the way `TextureSlots.Resolver` does:
+  **162 unresolved references before, 0 after**, and no other finding in the report. The pillars
+  were not looked at in a running client.
 - `build` green; `compileJava` clean across the whole tree; `runDatagen` reproduces the oracle.
 - Dedicated 26.2 server boots on a fresh world: `Done!`, zero `/ERROR]` lines.
 - Client code compiles and loads; the rendering path has not been play-tested end to end. Please
