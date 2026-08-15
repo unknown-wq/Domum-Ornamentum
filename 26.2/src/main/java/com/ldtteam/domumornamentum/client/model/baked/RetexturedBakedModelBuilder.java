@@ -159,38 +159,12 @@ public class RetexturedBakedModelBuilder
 
     /**
      * @param spriteName the sprite the source quad is currently using
-     * @param cullFace   the cull face bucket the quad was collected from, may be {@code null}
-     * @param quadFace   the quad's own facing, used as a fallback when the replacement model culls
-     *                   differently than the source model does
-     * @return the replacement, or {@code null} when this sprite is not a material placeholder
+     * @return the entry for that placeholder, or {@code null} when this sprite is not a material placeholder
+     *         at all and the quad has to be emitted untouched
      */
-    public @Nullable ModelSpriteQuadTransformerData lookup(
-      final Identifier spriteName, final @Nullable Direction cullFace, final @Nullable Direction quadFace)
+    public @Nullable ReplacementModelData lookup(final Identifier spriteName)
     {
-        final ReplacementModelData replacement = this.retexturingMaps.get(spriteName);
-        if (replacement == null)
-        {
-            return null;
-        }
-
-        // The returned record used to be minted here, which put one allocation on the per-quad path:
-        // MateriallyTexturedBakedModel#emitPart calls this once for every BakedQuad of every part of every
-        // DO block in a rebuilt chunk section. Both of its fields are constant for a given (sprite, face)
-        // pair - the material comes out of the fixed per-face table below and the state is a field of this
-        // very entry - so the whole record is now built once, in resolveReplacement, and only handed out
-        // here. The record is immutable and the callers (ModelSpriteQuadTransformer#retexture,
-        // MateriallyTexturedBakedModel#particleMaterial) only read it, so sharing one instance across quads
-        // is observationally identical to minting a fresh one.
-        ModelSpriteQuadTransformerData data = replacement.dataFor(cullFace);
-        if (data == null)
-        {
-            data = replacement.dataFor(quadFace);
-        }
-        if (data == null)
-        {
-            data = replacement.fallback();
-        }
-        return data;
+        return this.retexturingMaps.get(spriteName);
     }
 
     /**
@@ -244,17 +218,15 @@ public class RetexturedBakedModelBuilder
             }
         }
 
-        if (fallback == null)
-        {
-            // The replacement block has no geometry at all (air, a barrier, ...). Fall back to its particle
-            // sprite so that the source geometry at least keeps a valid texture.
-            fallback = model.particleMaterial();
-            if (fallback == null)
-            {
-                return null;
-            }
-            animated = fallback.sprite().contents().isAnimated();
-        }
+        // A replacement block with no geometry at all - air above all - leaves fallback null, and that is an
+        // erasure: the quads carrying this placeholder are dropped by the caller rather than retextured.
+        //
+        // This used to fall back to the replacement's particle sprite instead, on the reasoning that the
+        // source geometry should at least keep a valid texture. It does not: block/air's model declares its
+        // particle as minecraft:missingno, so every erased quad painted itself with the missing texture.
+        // MineColonies racks, whose empty display slots are mapped to air to make them disappear, turned
+        // purple everywhere because of it. The NeoForge version erased these quads too, through
+        // RetexturedBakedModelBuilder#withOut / #needsErasure, and that path was lost in the 26.2 rewrite.
 
         // Pre-wrap every resolved sprite into the record the per-quad path hands out, so that path stays
         // allocation free. Done here because this whole method already runs once per material set and is
@@ -269,25 +241,67 @@ public class RetexturedBakedModelBuilder
         }
 
         return new ReplacementModelData(perFaceData,
-          new ModelSpriteQuadTransformerData(fallback, state),
+          fallback == null ? null : new ModelSpriteQuadTransformerData(fallback, state),
           state,
           translucent,
           animated);
     }
 
     /**
+     * One resolved replacement block.
+     *
      * @param perFace   replacement per cull-face bucket, indexed by {@link Direction#get3DDataValue()} with the
      *                  last slot holding the "no cull face" bucket; entries may be {@code null}
-     * @param fallback  replacement to use when the requested bucket is empty, never {@code null}
+     * @param fallback  replacement to use when the requested bucket is empty; {@code null} marks an erasure,
+     *                  in which case every {@code perFace} entry is {@code null} as well
      */
-    private record ReplacementModelData(
+    public record ReplacementModelData(
       ModelSpriteQuadTransformerData[] perFace,
-      ModelSpriteQuadTransformerData fallback,
+      @Nullable ModelSpriteQuadTransformerData fallback,
       BlockState state,
       boolean translucent,
       boolean animated)
     {
-        private @Nullable ModelSpriteQuadTransformerData dataFor(final @Nullable Direction face)
+        /**
+         * @return whether the quads using this placeholder are to be dropped instead of retextured, because the
+         *         replacement block has no geometry to take a sprite from.
+         */
+        public boolean erases()
+        {
+            return this.fallback == null;
+        }
+
+        /**
+         * Resolves the replacement for one quad.
+         * <p>
+         * The returned record is not minted here, which would put one allocation on the per-quad path:
+         * {@link MateriallyTexturedBakedModel#emitPart} reaches this once for every {@code BakedQuad} of every
+         * part of every DO block in a rebuilt chunk section. Both of its fields are constant for a given
+         * (sprite, face) pair - the material comes out of the fixed per-face table, the state is a field of
+         * this very entry - so the whole record is built once, in {@code resolveReplacement}, and only handed
+         * out here. It is immutable and its callers ({@code ModelSpriteQuadTransformer#retexture},
+         * {@link MateriallyTexturedBakedModel#particleMaterial}) only read it, so sharing one instance across
+         * quads is observationally identical to minting a fresh one.
+         *
+         * @param cullFace the cull face bucket the quad was collected from, may be {@code null}
+         * @param quadFace the quad's own facing, used when the replacement model culls differently than the
+         *                 source model does
+         * @return the replacement, or {@code null} for an erasure.
+         */
+        public @Nullable ModelSpriteQuadTransformerData dataFor(
+          final @Nullable Direction cullFace, final @Nullable Direction quadFace)
+        {
+            final ModelSpriteQuadTransformerData byCullFace = bucket(cullFace);
+            if (byCullFace != null)
+            {
+                return byCullFace;
+            }
+
+            final ModelSpriteQuadTransformerData byQuadFace = bucket(quadFace);
+            return byQuadFace != null ? byQuadFace : this.fallback;
+        }
+
+        private @Nullable ModelSpriteQuadTransformerData bucket(final @Nullable Direction face)
         {
             return this.perFace[face == null ? NULL_FACE_SLOT : face.get3DDataValue()];
         }

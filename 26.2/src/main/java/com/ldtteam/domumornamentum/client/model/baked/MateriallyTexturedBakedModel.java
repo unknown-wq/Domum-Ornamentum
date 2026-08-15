@@ -1,5 +1,6 @@
 package com.ldtteam.domumornamentum.client.model.baked;
 
+import com.ldtteam.domumornamentum.client.model.baked.RetexturedBakedModelBuilder.ReplacementModelData;
 import com.ldtteam.domumornamentum.client.model.data.MaterialTextureData;
 import com.ldtteam.domumornamentum.client.model.utils.ModelSpriteQuadTransformer;
 import com.ldtteam.domumornamentum.client.model.utils.ModelSpriteQuadTransformerData;
@@ -158,17 +159,25 @@ public class MateriallyTexturedBakedModel extends WrapperBlockStateModel
 
             for (final BakedQuad quad : part.getQuads(cullFace))
             {
+                final Identifier spriteName = quad.materialInfo().sprite().contents().name();
+                final ReplacementModelData replacement = replacements.lookup(spriteName);
+                // The placeholder is mapped to a block with no geometry - air, most of the time, which is how
+                // a model says "this component shows nothing". The quad is dropped rather than emitted with
+                // some stand-in sprite.
+                if (replacement != null && replacement.erases())
+                {
+                    continue;
+                }
+
                 emitter.cullFace(cullFace);
                 emitter.fromBakedQuad(quad);
                 emitter.ambientOcclusion(ambientOcclusion);
                 emitter.shadeMode(ShadeMode.VANILLA);
 
-                final Identifier spriteName = quad.materialInfo().sprite().contents().name();
-                final ModelSpriteQuadTransformerData replacement =
-                  replacements.lookup(spriteName, cullFace, quad.direction());
                 if (replacement != null)
                 {
-                    ModelSpriteQuadTransformer.retexture(emitter, quad, replacement, hostState, level, pos);
+                    ModelSpriteQuadTransformer.retexture(
+                      emitter, quad, replacement.dataFor(cullFace, quad.direction()), hostState, level, pos);
                 }
 
                 emitter.emit();
@@ -208,9 +217,16 @@ public class MateriallyTexturedBakedModel extends WrapperBlockStateModel
         }
 
         final RetexturedBakedModelBuilder replacements = RetexturedBakedModelBuilder.resolve(textureData);
-        final ModelSpriteQuadTransformerData replacement =
-          replacements.lookup(base.sprite().contents().name(), null, null);
-        return replacement == null ? base : replacement.material();
+        final ReplacementModelData replacement = replacements.lookup(base.sprite().contents().name());
+        // An erasing replacement has no sprite to offer. Particles need one regardless - there is no such
+        // thing as breaking a block without them - so the model's own particle sprite stands.
+        if (replacement == null || replacement.erases())
+        {
+            return base;
+        }
+
+        final ModelSpriteQuadTransformerData data = replacement.dataFor(null, null);
+        return data == null ? base : data.material();
     }
 
     private record GeometryKey(BlockState state, MaterialTextureData textureData)
